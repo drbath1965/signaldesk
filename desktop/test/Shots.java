@@ -12,9 +12,9 @@ public class Shots {
   static Component find(Container c, Class<?> k) { for (Component x : c.getComponents()) { if (k.isInstance(x)) return x; if (x instanceof Container cc) { Component r = find(cc, k); if (r != null) return r; } } return null; }
   static java.util.List<Component> allButtons(Container c) { java.util.List<Component> l = new ArrayList<>(); for (Component x : c.getComponents()) { l.add(x); if (x instanceof Container cc) l.addAll(allButtons(cc)); } return l; }
   public static void main(String[] a) throws Exception {
-    String out = a[0]; boolean dark = a.length > 1 && a[1].equals("dark");
+    String out = a[0]; boolean dark = a.length > 1 && !a[1].equals("light");
     StudioStore store = new StudioStore(AppPaths.studioFile()); PriceStore prices = new PriceStore(AppPaths.pricesDir());
-    Studio s = Studio.fresh(); s.theme = dark ? "dark" : "light";
+    Studio s = Studio.fresh(); s.theme = a.length > 1 ? a[1] : "light";
     Set<String> need = new LinkedHashSet<>(s.watchlist);
     for (String[] ix : Universe.INDEXES) need.add(ix[0]);
     need.add("^GSPC"); need.addAll(Universe.ALL.get(0).symbols()); need.addAll(Universe.find("dividends").symbols()); need.add("KO");
@@ -33,7 +33,8 @@ public class Shots {
     s.lessons.put("stocks", 1.0); s.lessons.put("funds", 2 / 3.0); s.lessons.put("crypto", 1 / 3.0);
     s.screens.add(Screen.templates().get(0));
     System.setProperty("signaldesk.offline", "true");
-    SwingUtilities.invokeAndWait(() -> { Theme.install(dark); });
+    String mode = a.length > 1 ? a[1] : "light";
+    SwingUtilities.invokeAndWait(() -> { Theme.install(mode); });
     MainFrame[] f = new MainFrame[1];
     SwingUtilities.invokeAndWait(() -> { f[0] = new MainFrame(s, store, prices, null); f[0].setSize(1440, 960); f[0].setVisible(true); });
     String[] secs = a.length > 2 ? a[2].split(",") : new String[]{"markets", "research", "picks", "practice", "learn", "lesson", "glossary", "backlog", "data"};
@@ -44,6 +45,9 @@ public class Shots {
           case "lesson" -> f[0].learn("lesson:risk");
           case "glossary" -> f[0].learn("term:beta");
           case "research-ko" -> f[0].analyze("KO");
+          case "workspace" -> { com.signaldesk.ui.views.WorkspaceView.preset("AAPL", "1D"); f[0].navigate("workspace"); }
+          case "ws-1h" -> { com.signaldesk.ui.views.WorkspaceView.preset("BTC-USD", "1H"); f[0].navigate("workspace"); }
+          case "ws-5m" -> { com.signaldesk.ui.views.WorkspaceView.preset("MSFT", "5m"); f[0].navigate("workspace"); }
           case "dividends" -> { UiPrefs.put("picks.list", "dividends"); f[0].navigate("picks"); }
           case "screen" -> { UiPrefs.put("picks.list", "screen:" + s.screens.get(0).id); f[0].navigate("picks"); }
           case "editor" -> { UiPrefs.put("picks.list", "screen:" + s.screens.get(0).id); f[0].navigate("picks");
@@ -52,14 +56,14 @@ public class Shots {
           default -> f[0].navigate(sec);
         }
       });
-      Thread.sleep(sec.startsWith("research") ? 1500 : 600);
+      Thread.sleep(sec.startsWith("research") ? 1500 : sec.startsWith("w") ? 4000 : 600);
       if (sec.equals("editor")) {
         Thread.sleep(800);
         SwingUtilities.invokeAndWait(() -> {
           for (Window w : Window.getWindows()) if (w instanceof JDialog d && d.isVisible()) {
             try { BufferedImage img = new BufferedImage(d.getContentPane().getWidth(), d.getContentPane().getHeight(), BufferedImage.TYPE_INT_RGB);
               Graphics2D g = img.createGraphics(); d.getContentPane().printAll(g); g.dispose();
-              ImageIO.write(img, "png", new File(out + "/editor" + (dark ? "-dark" : "") + ".png")); } catch (Exception e) { e.printStackTrace(); }
+              ImageIO.write(img, "png", new File(out + "/editor" + (dark ? "-" + a[1] : "") + ".png")); } catch (Exception e) { e.printStackTrace(); }
             d.dispose();
           }
         });
@@ -77,7 +81,7 @@ public class Shots {
           Graphics2D g = img.createGraphics(); g.setColor(Theme.T.paper); g.fillRect(0, 0, img.getWidth(), img.getHeight());
           side.printAll(g);
           g.translate(side.getWidth(), 0); view.printAll(g); g.dispose();
-          ImageIO.write(img, "png", new File(out + "/" + sec + (dark ? "-dark" : "") + ".png"));
+          ImageIO.write(img, "png", new File(out + "/" + sec + (dark ? "-" + a[1] : "") + ".png"));
         } catch (Exception e) { e.printStackTrace(); }
       });
     }

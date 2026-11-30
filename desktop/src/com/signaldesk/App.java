@@ -36,7 +36,7 @@ public final class App {
         } else studio = Studio.fresh();
         final Studio s = studio; final String n = note;
         SwingUtilities.invokeLater(() -> {
-            Theme.install("dark".equals(s.theme));
+            Theme.install(s.theme);
             MainFrame f = new MainFrame(s, store, prices, n);
             f.setVisible(true);
         });

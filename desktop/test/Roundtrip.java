@@ -17,7 +17,7 @@ public class Roundtrip {
     MainFrame[] f = new MainFrame[1];
     SwingUtilities.invokeAndWait(() -> { f[0] = new MainFrame(s, store, prices, null); f[0].setVisible(true); });
     SwingUtilities.invokeAndWait(() -> {
-      for (String sec : new String[]{"markets","research","picks","practice","learn","backlog","data"}) f[0].navigate(sec);
+      for (String sec : new String[]{"markets","workspace","research","picks","practice","learn","backlog","data"}) f[0].navigate(sec);
       f[0].learn("lesson:risk"); f[0].learn("term:beta"); f[0].trade("AAPL");
       s.practice.started = "2026-11-20"; s.practice.trades.add(new Practice.Trade("2026-11-20", "AAPL", true, 10, 230));
       s.practice.trades.add(new Practice.Trade("2026-11-24", "AAPL", false, 4, 240));

@@ -24,15 +24,24 @@ import javax.swing.JComponent;
 final class PriceChart extends JComponent {
     enum Type { LINE, CANDLE, OHLC }
     static final String SMA = "sma", EMA21 = "ema21", SMA200 = "sma200", BB = "bb", SIGNALS = "signals";
+    static final String EMA20 = "ema20", EMA50 = "ema50", EMA200 = "ema200";
     static final String VOLUME = "volume", RSI = "rsi", MACD = "macd", EQUITY = "equity";
     static final Set<String> DEFAULTS = new LinkedHashSet<>(List.of(SMA, SIGNALS, VOLUME, RSI, EQUITY));
 
     private PriceSeries d; private SignalEngine e; private int off; private SignalParams p;
     private Type type = Type.CANDLE; private Set<String> on = new LinkedHashSet<>(DEFAULTS); private int view = 252;
     private Integer hover; private final IntConsumer onHover;
-    private double[] smaF, smaS, ema21, sma200, bbM, bbU, bbL, rsi, macd, macdSig, macdHist;
+    private double[] smaF, smaS, ema21, sma200, bbM, bbU, bbL, rsi, macd, macdSig, macdHist, ema20, ema50, ema200;
+    private int mainH = MAIN_H; private boolean values; private String tfLabel = "";
+    /** Taller or shorter price panel. */
+    void mainHeight(int h) { mainH = h; resize(); }
+    /** Show each overlay's value (at the hovered bar, or the latest) in the legend, as trading terminals do. */
+    void legendValues(boolean v) { values = v; repaint(); }
+    void timeframe(String label) { tfLabel = label; }
+    int view() { return view; }
 
-    private static final int MAIN_H = 330, AXIS_H = 22, LABEL_H = 22, LEGEND_H = 20, PAD_L = 4, PAD_R = 66;
+    static final int MAIN_H = 330;
+    private static final int AXIS_H = 22, LABEL_H = 22, LEGEND_H = 20, PAD_L = 4, PAD_R = 66;
     private static final Map<String, Integer> PANEL_H = Map.of(VOLUME, 64, RSI, 70, MACD, 84, EQUITY, 104);
 
     PriceChart(IntConsumer onHover) {
@@ -43,6 +52,14 @@ final class PriceChart extends JComponent {
             @Override public void mouseExited(MouseEvent ev) { hover = null; repaint(); onHover.accept(-1); }
         };
         addMouseListener(m); addMouseMotionListener(m);
+        // scroll to zoom: fewer or more bars on screen
+        addMouseWheelListener(ev -> {
+            if (d == null) return;
+            int cur = Math.min(view, d.size());
+            int nv = (int) Math.round(cur * (ev.getWheelRotation() > 0 ? 1.15 : 1 / 1.15));
+            view = Math.max(20, Math.min(d.size(), nv)); if (view >= d.size()) view = Integer.MAX_VALUE;
+            repaint();
+        });
         resize();
     }
 
@@ -51,6 +68,7 @@ final class PriceChart extends JComponent {
         this.d = d; this.e = e != null && e.error == null ? e : null; this.off = off; this.p = p; hover = null;
         if (d != null) {
             double[] c = d.close();
+            ema20 = Indicators.ema(c, 20); ema50 = Indicators.ema(c, 50); ema200 = Indicators.ema(c, 200);
             smaF = Indicators.sma(c, p.fast); smaS = Indicators.sma(c, p.slow); ema21 = Indicators.ema(c, 21); sma200 = Indicators.sma(c, 200);
             double[][] bb = Indicators.bollinger(c, 20, 2); bbM = bb[0]; bbU = bb[1]; bbL = bb[2];
             rsi = Indicators.rsi(c, p.rsiN);
@@ -78,7 +96,7 @@ final class PriceChart extends JComponent {
         return out;
     }
     private void resize() {
-        int h = LEGEND_H + MAIN_H + AXIS_H;
+        int h = LEGEND_H + mainH + AXIS_H;
         for (String k : panels()) h += LABEL_H + PANEL_H.get(k);
         setPreferredSize(new Dimension(600, h)); setMinimumSize(new Dimension(200, h));
         revalidate();
@@ -103,11 +121,15 @@ final class PriceChart extends JComponent {
 
         // legend
         List<Object[]> leg = new ArrayList<>();
-        leg.add(new Object[]{bars ? (type == Type.CANDLE ? "Candles" : "OHLC bars") : "Close", t.ink});
+        if (!values) leg.add(new Object[]{bars ? (type == Type.CANDLE ? "Candles" : "OHLC bars") : "Close", t.ink});
         if (on.contains(SMA)) { leg.add(new Object[]{"SMA " + p.fast, t.accent}); leg.add(new Object[]{"SMA " + p.slow, t.slow}); }
         if (on.contains(EMA21)) leg.add(new Object[]{"EMA 21", t.series[2]});
         if (on.contains(SMA200)) leg.add(new Object[]{"SMA 200", t.series[3]});
         if (on.contains(BB)) leg.add(new Object[]{"Bollinger 20, 2σ", t.series[5]});
+        int vi = hover != null ? hover : b;
+        if (on.contains(EMA20)) leg.add(new Object[]{"EMA 20" + val(ema20, vi), emaColor(20)});
+        if (on.contains(EMA50)) leg.add(new Object[]{"EMA 50" + val(ema50, vi), emaColor(50)});
+        if (on.contains(EMA200)) leg.add(new Object[]{"EMA 200" + val(ema200, vi), emaColor(200)});
         if (on.contains(SIGNALS) && e != null) { leg.add(new Object[]{"Buy", t.buy}); leg.add(new Object[]{"Sell", t.sell}); }
         int lx = PAD_L; g.setFont(Theme.body(12f)); FontMetrics lf = g.getFontMetrics();
         for (Object[] o : leg) { g.setColor((Color) o[1]); g.fillRoundRect(lx, 6, 12, 4, 2, 2); g.setColor(t.muted); g.drawString((String) o[0], lx + 17, 12); lx += 17 + lf.stringWidth((String) o[0]) + 16; }
@@ -115,7 +137,7 @@ final class PriceChart extends JComponent {
         g.setFont(Theme.mono(11f));
 
         // main price panel
-        double top = LEGEND_H + 4, h = MAIN_H - 8;
+        double top = LEGEND_H + 4, h = mainH - 8;
         double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
         for (int i = a; i <= b; i++) {
             lo = Math.min(lo, bars ? d.adjLow(i) : d.close()[i]); hi = Math.max(hi, bars ? d.adjHigh(i) : d.close()[i]);
@@ -143,6 +165,9 @@ final class PriceChart extends JComponent {
             line(g, bbM, a, b, X, Y, Theme.alpha(t.series[5], .7), 1f, true);
         }
         if (on.contains(SMA200)) line(g, sma200, a, b, X, Y, t.series[3], 1.6f, false);
+        if (on.contains(EMA200)) line(g, ema200, a, b, X, Y, emaColor(200), 1.6f, false);
+        if (on.contains(EMA50)) line(g, ema50, a, b, X, Y, emaColor(50), 1.5f, false);
+        if (on.contains(EMA20)) line(g, ema20, a, b, X, Y, emaColor(20), 1.5f, false);
         if (on.contains(EMA21)) line(g, ema21, a, b, X, Y, t.series[2], 1.5f, false);
         if (on.contains(SMA)) { line(g, smaS, a, b, X, Y, t.slow, 1.6f, false); line(g, smaF, a, b, X, Y, t.accent, 1.6f, false); }
         if (bars) drawBars(g, a, b, X, Y, bw); else line(g, d.close(), a, b, X, Y, t.ink, 1.4f, false);
@@ -155,11 +180,11 @@ final class PriceChart extends JComponent {
             tri.closePath(); g.setColor(t.panel); g.setStroke(new BasicStroke(2.5f)); g.draw(tri); g.setColor(s.buy() ? t.buy : t.sell); g.fill(tri);
         }
         double last = d.close()[b], ly = Y.applyAsDouble(last); FontMetrics fm = g.getFontMetrics();
-        g.setColor(t.ink); g.fill(new RoundRectangle2D.Double(PAD_L + plotW + 3, ly - 10, PAD_R - 4, 20, 6, 6));
+        g.setColor(t.terminal() ? (d.close()[b] >= d.close()[Math.max(0, b - 1)] ? t.buy : t.sell) : t.ink); g.fill(new RoundRectangle2D.Double(PAD_L + plotW + 3, ly - 10, PAD_R - 4, 20, 6, 6));
         g.setColor(t.panel); g.drawString(String.format(last >= 1000 ? "%.0f" : "%.2f", last), (float) (PAD_L + plotW + 8), (float) (ly + fm.getAscent() / 2.0 - 1));
 
         // lower panels
-        double y0 = LEGEND_H + MAIN_H;
+        double y0 = LEGEND_H + mainH;
         for (String k : panels()) {
             double pt = y0 + LABEL_H, ph = PANEL_H.get(k);
             switch (k) {
@@ -216,9 +241,15 @@ final class PriceChart extends JComponent {
         // date axis
         g.setFont(Theme.mono(11f)); fm = g.getFontMetrics(); g.setColor(t.muted);
         int nT = W < 700 ? 3 : 6; boolean days = n <= 140;
+        boolean intra = d.dates().get(b).length() > 10; String prevDay = null;
         for (int k = 0; k <= nT; k++) {
             int i = (int) Math.round(a + (b - a) * k / (double) nT); String ds = d.dates().get(i);
-            String s = days ? Dates.dayShort(ds) : Dates.tick(ds.substring(0, 7));
+            String s;
+            if (intra) {   // a date where the day changes, otherwise the time
+                String day = ds.substring(0, 10); boolean oneDay = d.dates().get(a).startsWith(d.dates().get(b).substring(0, 10));
+                s = !oneDay && !day.equals(prevDay) ? Dates.dayShort(day) : ds.substring(11); prevDay = day;
+            }
+            else s = days ? Dates.dayShort(ds) : Dates.tick(ds.substring(0, 7));
             double x = X.applyAsDouble(i), sw = fm.stringWidth(s);
             g.drawString(s, (float) (k == 0 ? Math.max(PAD_L, x - sw / 2) : k == nT ? Math.min(x - sw / 2, PAD_L + plotW - sw) : x - sw / 2), (float) (y0 + 15));
         }
@@ -235,6 +266,9 @@ final class PriceChart extends JComponent {
         g.dispose();
     }
 
+    static Color emaColor(int n) { Theme t = Theme.T; return n == 20 ? (t.terminal() ? t.series[3] : t.series[0]) : n == 50 ? t.series[2] : t.slow; }
+    private String val(double[] arr, int i) { if (!values || arr == null || i < 0 || i >= arr.length || Double.isNaN(arr[i])) return ""; double v = arr[i]; return "  " + (v >= 1000 ? String.format("%,.2f", v) : v >= 1 ? String.format("%.2f", v) : String.format("%.4f", v)); }
+    double[] ema(int n) { return n == 20 ? ema20 : n == 50 ? ema50 : ema200; }
     private double[] shift(double[] x) { double[] o = new double[d.size()]; Arrays.fill(o, Double.NaN); for (int k = 0; k < x.length && k + off < o.length; k++) o[k + off] = x[k]; return o; }
     private List<double[]> overlays() {
         List<double[]> l = new ArrayList<>();
@@ -242,6 +276,9 @@ final class PriceChart extends JComponent {
         if (on.contains(EMA21)) l.add(ema21);
         if (on.contains(SMA200)) l.add(sma200);
         if (on.contains(BB)) { l.add(bbU); l.add(bbL); }
+        if (on.contains(EMA20)) l.add(ema20);
+        if (on.contains(EMA50)) l.add(ema50);
+        if (on.contains(EMA200)) l.add(ema200);
         return l;
     }
     private void drawBars(Graphics2D g, int a, int b, java.util.function.IntToDoubleFunction X, java.util.function.DoubleUnaryOperator Y, double bw) {

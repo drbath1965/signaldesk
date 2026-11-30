@@ -152,7 +152,7 @@ public final class Ui {
             Graphics2D g2 = aa(g);
             g2.setColor(fill != null ? fill : t().panel);
             g2.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 14, 14));
-            g2.setColor(t().line);
+            g2.setColor(t().terminal() ? Theme.alpha(t().accent, .26) : t().line);
             g2.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 2, getHeight() - 2, 14, 14));
             g2.dispose();
         }

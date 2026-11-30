@@ -4,16 +4,18 @@ An app for learning about investing and researching stocks, ETFs, mutual funds a
 
 Version 2.0 of the desktop app is about investing and learning only. The household budget, bills, debt, net worth and retirement sections of version 1 were removed; they remain in this repository's history (version 1.1.0 and earlier).
 
-![Markets](docs/markets.png)
+![Workspace in the Terminal theme](docs/workspace-terminal.png)
 
 ## Sections
 
 - **Markets** (home): S&P 500, Nasdaq, Dow, Russell 2000 and Bitcoin; your watchlist with price, day, 1-month and 1-year change, score and today's call; the highest-scoring symbols you've looked at; and your practice and learning progress.
+- **Workspace**: a one-screen trading desk. A ticker strip (S&P 500, Nasdaq, Dow, Bitcoin, Ether) with sparklines; a feed status panel; an instrument list with Instruments, Watchlist and Ranking tabs, search and watchlist stars; a chart at 1m, 5m, 15m, 30m, 1H, 4H, 1D or 1W with candles, OHLC or line, EMA 20/50/200 with live values, Bollinger Bands, volume, RSI and MACD, scroll-to-zoom and a pop-out window; a structural view (trend, swing structure, momentum, ATR volatility, ADX market state); plain-language observations; and a row of strategy bots.
+- **Bots** (on Workspace): Trend Rider, Breakout, Opening Range, Swing Dip, Momentum, Snapback (mean reversion), Scalper, Trend Turn and My Strategy (your Research settings). Each shows Ready, In trade, Exit, Watching, Idle or Offline for the chart on screen, explains its rules, and backtests itself on those bars against buy-and-hold. Switch one on and it trades a symbol and timeframe in the practice portfolio automatically, once per finished bar, while the app is open. Bots are long-only and never touch a real account.
 - **Research**: line, candlestick or OHLC charts over the full daily history with SMA, EMA 21, SMA 200, Bollinger Bands, volume, RSI and MACD; the Signal Desk score with its four parts and plain-language reasons; key statistics (returns from 1 month to 5 years, 52-week range, volatility, drawdown, beta against the S&P 500, average volume); and the buy/sell rules backtested over five years against buy-and-hold.
 - **Picks**: rank 30 large US stocks, 15 ETFs, 12 mutual funds, 38 dividend payers (30 companies and 8 dividend ETFs), 10 cryptocurrencies or your watchlist. Sort by score, dividend yield, 1-year or 3-month return, volatility or drawdown.
 - **My screens** (on Picks): build and save your own screens. Choose which lists and extra tickers to look in, which kinds to keep (stock, ETF, mutual fund, crypto), and any rules: minimum score, dividend yield, 1-year and 3-month return, maximum volatility and 1-year drop, price above its 200-day average, today's call. Starts from blank or from a template (Dividend income, Strong uptrends, Calm and steady funds), and shows how many symbols pass as you type.
 - **Practice**: a paper-trading portfolio that starts with $100,000 of pretend money. Buy and sell in dollars or shares (fractions allowed) at the latest close, and compare your results with the S&P 500 over the same period.
-- **Learn**: 13 lessons from "what you own when you buy a stock" to "backtests and their limits", each with a three-question quiz, plus a searchable glossary of 59 terms. Every statistic, score part and chart control has a **?** button that explains it and links to the glossary.
+- **Learn**: 14 lessons from "what you own when you buy a stock" to "backtests and their limits", each with a three-question quiz, plus a searchable glossary of 67 terms. Every statistic, score part and chart control has a **?** button that explains it and links to the glossary.
 - **Backlog**: the project's own to-do board.
 
 ### How the score works
@@ -34,9 +36,19 @@ Each symbol is scored from its price history alone, so stocks, funds and crypto 
 |---|---|---|
 | ![Picks](docs/picks.png) | ![Practice](docs/practice.png) | ![Learn](docs/learn.png) |
 
+| Markets | Workspace, light theme | Workspace, 5-minute bars |
+|---|---|---|
+| ![Markets](docs/markets.png) | ![Workspace light](docs/workspace-light.png) | ![Workspace 5m](docs/workspace-5m.png) |
+
 | A custom screen | The screen editor |
 |---|---|
 | ![Custom screen](docs/picks-screen.png) | ![Screen editor](docs/screen-editor.png) |
+
+### Themes
+Light, Dark and Terminal (near-black with neon green accents, styled after trading terminals). Switch at the bottom of the sidebar.
+
+### Intraday bars
+Minute and hourly bars come from Yahoo's intraday service: 1-minute bars for the last 7 days, 5- to 30-minute bars for 60 days and hourly bars for about 2 years. They are saved in `prices/intraday/` and refreshed every minute while the Workspace is open. 4-hour bars are built from hourly ones and weekly bars from the daily history. The newest intraday bar may still be forming, so bots act on the last finished bar.
 
 ### Dividends
 Dividend yield is worked out from the price history: Yahoo's adjusted close steps up on each ex-dividend day, and the size of the step gives the payout. Yield is the past 12 months' payouts divided by today's price, and Research also shows the amount paid and how it compares with the year before. For mutual funds the figure includes capital-gain distributions.
@@ -44,10 +56,10 @@ Dividend yield is worked out from the price history: Yahoo's adjusted close step
 ## Desktop app
 
 ### Run
-Double-click `SignalDesk-2.1.0.jar` (the number is the version), or:
+Double-click `SignalDesk-2.2.0.jar` (the number is the version), or:
 
 ```sh
-java -jar SignalDesk-2.1.0.jar
+java -jar SignalDesk-2.2.0.jar
 ```
 
 Requires Java 17 or newer. There are no other dependencies. Opening a version 1 data file keeps a copy as `backups/studio-v1-<date>.json` and turns its investment symbols into your watchlist.
@@ -71,7 +83,7 @@ desktop/src/com/signaldesk/
   ui/               Swing window, theme (light and dark), widgets, charts, background price service
   ui/views/         one class per section
 desktop/res/        bundled fonts (licenses included) and learning content
-desktop/test/       Roundtrip (save, reload, version 1 migration), Shots (renders each section),
+desktop/test/       BotTest (timeframes, every bot, structure, a bot trading the practice portfolio), Roundtrip (save, reload, version 1 migration), Shots (renders each section),
                     AutoPrices + mock/yahoo_mock.py (end-to-end downloads against a local stand-in server),
                     HistoryTest (full download, saved file, incremental merge, re-download after a dividend),
                     ChartShots (renders the chart types)

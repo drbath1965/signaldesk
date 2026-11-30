@@ -79,10 +79,10 @@ public final class DataView extends View {
     }
     private void exportCsv() {
         File f = chooseSave("practice-trades-" + Dates.today() + ".csv"); if (f == null) return;
-        StringBuilder b = new StringBuilder("Date,Symbol,Side,Shares,Price,Amount\n");
+        StringBuilder b = new StringBuilder("Date,Symbol,Side,Shares,Price,Amount,Placed by\n");
         for (Practice.Trade x : s().practice.trades)
             b.append(x.date()).append(',').append(x.symbol()).append(',').append(x.buy() ? "Buy" : "Sell").append(',')
-             .append(x.shares()).append(',').append(x.price()).append(',').append(Math.round(x.amount() * 100) / 100.0).append('\n');
+             .append(x.shares()).append(',').append(x.price()).append(',').append(Math.round(x.amount() * 100) / 100.0).append(',').append(x.note() == null || x.note().isBlank() ? "You" : x.note().replace(',', ' ')).append('\n');
         try { Files.writeString(f.toPath(), b.toString(), StandardCharsets.UTF_8); app.toast("Trades saved to " + f.getName(), null); }
         catch (Exception ex) { JOptionPane.showMessageDialog(app, "Couldn't save: " + ex.getMessage()); }
     }

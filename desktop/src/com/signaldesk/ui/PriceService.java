@@ -19,7 +19,40 @@ public final class PriceService {
     private Instant updated;
     private String problem;
 
+    private com.signaldesk.store.BarStore bars;
     PriceService(MainFrame app) { this.app = app; }
+    public synchronized com.signaldesk.store.BarStore barStore() { if (bars == null) bars = new com.signaldesk.store.BarStore(app.prices().folder()); return bars; }
+
+    /**
+     * Bars for a chart or bot at any timeframe. Daily and weekly come from the saved daily history (refreshed as usual);
+     * minute and hourly bars download from the intraday service and are kept for a minute; 4-hour bars are built from hourly.
+     */
+    public void bars(String sym, Timeframe tf, boolean force, Consumer<PriceSeries> onData, Consumer<Exception> onError) {
+        String s = PriceStore.clean(sym);
+        if (!tf.intraday()) { fetch(s, force ? Mode.LATEST : Mode.CACHED, d -> onData.accept(tf == Timeframe.W1 ? Timeframe.weekly(d) : d), onError); return; }
+        Timeframe src = tf.source();
+        if (!force && barStore().isFresh(s, src)) { PriceSeries b = barStore().get(s, src); if (b != null) { onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(b) : b); return; } }
+        String key = s + "@" + src.interval;
+        if (!inFlight.add(key)) return;
+        new SwingWorker<PriceSeries, Void>() {
+            @Override protected PriceSeries doInBackground() throws Exception {
+                PriceDownloader.Result r = PriceDownloader.intraday(s, src);
+                barStore().put(r.series(), src);
+                if (!store().has(s) || store().name(s).isBlank()) try { PriceDownloader.Result d = PriceDownloader.download(s, store().get(s)); store().put(d.series(), d.name(), d.fetched(), d.type()); } catch (Exception ignored) {}
+                return r.series();
+            }
+            @Override protected void done() {
+                inFlight.remove(key);
+                try { PriceSeries b = get(); updated = Instant.now(); problem = null; onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(b) : b); }
+                catch (Exception ex) {
+                    Exception c = ex.getCause() instanceof Exception e ? e : ex;
+                    PriceSeries old = barStore().get(s, src);   // fall back to the last saved bars
+                    if (old != null && !(c instanceof PriceDownloader.NotFound)) { problem = "Couldn't reach the price service. Showing the last bars saved."; onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(old) : old); }
+                    else onError.accept(c);
+                }
+            }
+        }.execute();
+    }
     private PriceStore store() { return app.prices(); }
     public Instant updated() { return updated; }
     public String problem() { return problem; }

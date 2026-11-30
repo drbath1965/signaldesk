@@ -930,6 +930,81 @@
     "Volatility",
     "Risk tolerance"
    ]
+  },
+  {
+   "id": "workspace",
+   "level": "Using Signal Desk",
+   "title": "Timeframes, structure and bots",
+   "minutes": 6,
+   "summary": "The Workspace shows the same market at any bar size, reads its structure, and runs rule-based bots you can let trade your practice portfolio.",
+   "sections": [
+    {
+     "h": "Timeframes",
+     "p": "Each candle can cover one minute, an hour, a day or a week. Short timeframes show the detail of today's trading and are noisy; long ones show the trend that matters to long-term investors. A stock can be in an uptrend on the daily chart while falling on the 5-minute chart. Traders often check a higher timeframe for direction and a lower one for timing."
+    },
+    {
+     "h": "Reading structure",
+     "p": "In an uptrend, each rally tends to peak higher than the last (higher highs) and each pullback stops higher than the last (higher lows). A downtrend makes lower highs and lower lows. When price closes above the last swing high after a series of lower highs, traders call it a break of structure: a possible sign the trend is turning."
+    },
+    {
+     "h": "EMA alignment, ATR and ADX",
+     "p": "When price is above the 20 EMA, the 20 is above the 50 and the 50 above the 200, the averages are 'stacked' and the trend is healthy. The average true range (ATR) measures how far price typically moves per bar, useful for sizing stops. The ADX measures how strong a trend is, whichever way it points: above about 25 is trending, below 20 is ranging."
+    },
+    {
+     "h": "What a bot is",
+     "p": "A bot here is a fixed set of rules: when to buy and when to sell. Because the rules never change, they can be backtested on past bars and run automatically. Signal Desk's bots are long-only: they buy and later sell, and never bet on prices falling."
+    },
+    {
+     "h": "Letting bots trade practice money",
+     "p": "Switched on, a bot checks its chart about once a minute while the app is open, acts on each finished bar once, and buys a fixed dollar amount on a fresh buy signal. Watch what it does, compare it with simply holding, and notice how rules that looked great in a backtest behave on new data. Fast bots on minute charts trade often; in real accounts, costs and slippage eat into short-term strategies far more than into long-term ones."
+    }
+   ],
+   "takeaways": [
+    "Check a higher timeframe for direction, a lower one for timing.",
+    "Higher highs and higher lows define an uptrend.",
+    "Bots are fixed rules: test them, then watch them on practice money."
+   ],
+   "quiz": [
+    {
+     "q": "Price made a lower high, then closed above that high. Traders call this:",
+     "options": [
+      "A golden cross",
+      "A break of structure",
+      "An ex-dividend date"
+     ],
+     "answer": 1,
+     "why": "Closing above the last swing high after lower highs breaks the downtrend's pattern."
+    },
+    {
+     "q": "ADX reads 14. What does that suggest?",
+     "options": [
+      "A strong uptrend",
+      "A strong downtrend",
+      "No strong trend; the market is ranging"
+     ],
+     "answer": 2,
+     "why": "ADX measures trend strength, not direction. Below about 20 means ranging."
+    },
+    {
+     "q": "Why can a bot's live results differ from its backtest?",
+     "options": [
+      "Backtests always use fake prices",
+      "New data differs from the past, and rules tuned on history can overfit",
+      "Bots ignore prices once they're switched on"
+     ],
+     "answer": 1,
+     "why": "The future doesn't repeat the past exactly, and short-term trading has real-world costs."
+    }
+   ],
+   "terms": [
+    "Timeframe",
+    "Swing high and swing low",
+    "Break of structure",
+    "Average true range (ATR)",
+    "ADX",
+    "Opening range",
+    "Trading bot"
+   ]
   }
  ],
  "glossary": [
@@ -942,12 +1017,20 @@
    "def": "A historical price revised so splits don't look like crashes and dividends are counted as if reinvested. Signal Desk's charts and returns use adjusted prices."
   },
   {
+   "term": "ADX",
+   "def": "Average directional index: trend strength from 0 to 100, whichever way the trend points. Above about 25 is trending; below 20 is ranging."
+  },
+  {
    "term": "Annualized return (CAGR)",
    "def": "The steady yearly growth rate that would turn the starting value into the ending value over the same period. Short for compound annual growth rate."
   },
   {
    "term": "Asset allocation",
    "def": "How your money is split among kinds of investments, such as stocks, bonds and cash."
+  },
+  {
+   "term": "Average true range (ATR)",
+   "def": "The average size of each bar's full range, including gaps from the previous close. A measure of volatility in price units."
   },
   {
    "term": "Backtest",
@@ -972,6 +1055,10 @@
   {
    "term": "Bond",
    "def": "A loan to a government or company that pays interest and returns the amount borrowed at a set date."
+  },
+  {
+   "term": "Break of structure",
+   "def": "A close above the last swing high after a run of lower highs (or below the last swing low after higher lows): a possible trend change."
   },
   {
    "term": "Buy and hold",
@@ -1054,6 +1141,10 @@
    "def": "A fund that copies an index instead of picking investments. Usually low-cost."
   },
   {
+   "term": "Intraday",
+   "def": "Within a single trading day. Intraday charts use bars of minutes or hours."
+  },
+  {
    "term": "Line chart",
    "def": "A chart that connects closing prices. Best for seeing the trend over long ranges."
   },
@@ -1088,6 +1179,10 @@
   {
    "term": "OHLC bar",
    "def": "A chart mark showing open (left tick), high and low (vertical line) and close (right tick) for one period."
+  },
+  {
+   "term": "Opening range",
+   "def": "The high and low of the first minutes of a trading session, often 30. Breakouts above or below it are a common intraday setup."
   },
   {
    "term": "Overbought",
@@ -1150,8 +1245,20 @@
    "def": "A company dividing each share into several (or combining several into one). It changes the share count and price, not the company's value."
   },
   {
+   "term": "Swing high and swing low",
+   "def": "A peak (or trough) with lower highs (or higher lows) on both sides of it. Signal Desk uses three bars either side."
+  },
+  {
+   "term": "Timeframe",
+   "def": "How much time each bar on a chart covers: 1 minute, 1 hour, 1 day, 1 week and so on."
+  },
+  {
    "term": "Total return",
    "def": "Price change plus dividends or other payouts, over a period."
+  },
+  {
+   "term": "Trading bot",
+   "def": "A fixed set of buy and sell rules that can be backtested and run automatically. In Signal Desk, bots trade only the practice portfolio."
   },
   {
    "term": "Trailing stop",
@@ -1315,6 +1422,51 @@
    "title": "Custom screens",
    "body": "Your own rules for picking from the lists: minimum score, dividend yield, returns, maximum volatility or drawdown, an uptrend, today's call and kinds of asset. Every rule you fill in must pass. Screens are saved with your data and update as prices change.",
    "term": "Screening"
+  },
+  "ws-timeframe": {
+   "title": "Timeframes",
+   "body": "How much time each bar covers. Minute and hourly bars come from Yahoo's intraday service: 1-minute bars for the last 7 days, 5- to 30-minute bars for 60 days and hourly bars for about 2 years. 4-hour bars are built from hourly ones, weekly bars from the daily history. Intraday bars refresh every minute while this page is open.",
+   "term": "Timeframe"
+  },
+  "ws-trend": {
+   "title": "Trend",
+   "body": "From the 20, 50 and 200 EMAs. Bullish when price is above all three and they're stacked 20 > 50 > 200 (or at least price above a 50 EMA that's above the 200). Bearish is the mirror image. Anything else is neutral.",
+   "term": "Trend"
+  },
+  "ws-structure": {
+   "title": "Structure",
+   "body": "Compares the last two swing highs and the last two swing lows (peaks and troughs with three lower or higher bars on each side). Higher highs and higher lows is an uptrend; lower highs and lower lows a downtrend.",
+   "term": "Swing high and swing low"
+  },
+  "ws-momentum": {
+   "title": "Momentum",
+   "body": "Whether the 20 EMA is above the 50 EMA and whether MACD is above its signal line. Both agreeing means momentum is clearly positive or negative.",
+   "term": "MACD"
+  },
+  "ws-atr": {
+   "title": "Volatility (ATR)",
+   "body": "The 14-bar average true range: how far price typically travels in one bar on this timeframe, in price and as a percentage.",
+   "term": "Average true range (ATR)"
+  },
+  "ws-state": {
+   "title": "Market state",
+   "body": "From the 14-bar ADX. 40 and up is a strong trend, 25–40 a moderate trend, 20–25 a weak one, and below 20 the market is ranging, where trend-following rules tend to whipsaw.",
+   "term": "ADX"
+  },
+  "ws-obs": {
+   "title": "Observations",
+   "body": "Plain-language facts about the chart right now: where price sits against the EMAs, the swing structure, volume on the last finished bar against its 20-bar average, RSI extremes, 60-bar highs or lows, and squeezed Bollinger Bands. Green leans positive, red negative, grey neutral.",
+   "term": "Trend"
+  },
+  "ws-bot-backtest": {
+   "title": "Bot backtest",
+   "body": "The bot's rules replayed over the bars on this chart (up to the last 1,500), buying and selling at the close of each signal bar with no costs, compared with simply holding over the same bars. Worst drop is the biggest fall in value while the bot held.",
+   "term": "Backtest"
+  },
+  "ws-bot-auto": {
+   "title": "Auto-trading in practice",
+   "body": "A switched-on bot checks its chart about once a minute while Signal Desk is open and acts once on each finished bar. On a fresh buy signal it spends up to the set amount of practice cash; on the sell signal it sells what it bought. It waits for a new signal rather than buying into a trade already under way. Trades show in Practice with the bot's name. It never touches a real account.",
+   "term": "Trading bot"
   },
   "asset-type": {
    "title": "Asset type",

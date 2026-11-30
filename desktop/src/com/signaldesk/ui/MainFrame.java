@@ -22,7 +22,7 @@ public final class MainFrame extends JFrame {
     public static final String VERSION = java.util.Optional.ofNullable(MainFrame.class.getPackage().getImplementationVersion()).orElse("dev");
     private static final Map<String, String> SECTIONS = new LinkedHashMap<>();
     static {
-        SECTIONS.put("markets", "Markets"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks");
+        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks");
         SECTIONS.put("practice", "Practice"); SECTIONS.put("learn", "Learn"); SECTIONS.put("backlog", "Backlog");
     }
 
@@ -41,6 +41,8 @@ public final class MainFrame extends JFrame {
     private String saveState = "";
     private String pendingArg;
     private final PriceService priceService = new PriceService(this);
+    private final BotRunner botRunner = new BotRunner(this);
+    public BotRunner bots() { return botRunner; }
 
     public MainFrame(Studio studio, StudioStore store, PriceStore prices, String loadNote) {
         super("Signal Desk " + VERSION);
@@ -61,6 +63,7 @@ public final class MainFrame extends JFrame {
         updateSaveLabel();
         if (loadNote != null) SwingUtilities.invokeLater(() -> toast(loadNote, null));
         if (!Boolean.getBoolean("signaldesk.offline")) SwingUtilities.invokeLater(() -> priceService.refreshEveryday(false, null));
+        botRunner.start();
     }
 
     // ------------------------------------------------------------------ public API for views
@@ -92,6 +95,7 @@ public final class MainFrame extends JFrame {
         String arg = pendingArg; pendingArg = null;
         current = switch (key) {
             case "research" -> new ResearchView(this, arg);
+            case "workspace" -> new WorkspaceView(this, arg);
             case "picks" -> new PicksView(this);
             case "practice" -> new PracticeView(this, arg);
             case "learn" -> new LearnView(this, arg);
@@ -107,6 +111,8 @@ public final class MainFrame extends JFrame {
     }
     /** Open Research on a symbol. */
     public void analyze(String sym) { pendingArg = sym; navigate("research"); }
+    /** Open the Workspace on a symbol. */
+    public void workspace(String sym) { pendingArg = sym; navigate("workspace"); }
     /** Open Practice with a trade ticket for a symbol. */
     public void trade(String sym) { pendingArg = sym; navigate("practice"); }
     /** Open Learn on a lesson ("lesson:id") or a glossary search ("term:text"). */
@@ -200,7 +206,7 @@ public final class MainFrame extends JFrame {
 
         Ui.VBox foot = new Ui.VBox(10);
         foot.setBorder(new EmptyBorder(0, 8, 0, 0));
-        foot.add(Ui.seg(new String[]{"Light", "Dark"}, t.dark ? 1 : 0, i -> setDark(i == 1)), false);
+        foot.add(Ui.seg(new String[]{"Light", "Dark", "Terminal"}, t.terminal() ? 2 : t.dark ? 1 : 0, i -> setTheme(new String[]{"light", "dark", "terminal"}[i])), false);
         saveLabel = Ui.text("", Theme.body(12f), t.muted);
         Ui.HBox st = new Ui.HBox(7);
         st.add(Ui.dot(saveState.startsWith("Couldn't") ? t.sell : t.buy));
@@ -238,10 +244,10 @@ public final class MainFrame extends JFrame {
         return b;
     }
 
-    private void setDark(boolean dark) {
-        if (dark == Theme.T.dark) return;
-        studio.theme = dark ? "dark" : "light";
-        Theme.install(dark);
+    private void setTheme(String mode) {
+        if (mode.equals(Theme.T.mode)) return;
+        studio.theme = mode;
+        Theme.install(mode);
         SwingUtilities.updateComponentTreeUI(this);
         buildShell();
         navigate(section);

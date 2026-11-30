@@ -18,6 +18,8 @@ public final class Studio {
     public final List<BacklogItem> backlog = new ArrayList<>();
     /** Custom screens built on the Picks page. */
     public final List<Screen> screens = new ArrayList<>();
+    /** Bots switched on to trade the practice portfolio. */
+    public final List<BotRun> botRuns = new ArrayList<>();
     public String theme = "light";
     /** True when loaded from a version 1 file that still held budget, bills and other removed sections. */
     public transient boolean fromV1;
@@ -33,7 +35,9 @@ public final class Studio {
         s.sig = SignalParams.from(Json.obj(Json.obj(m, "sig"), "P"));
         for (Object o : Json.arr(m, "backlog")) s.backlog.add(BacklogItem.from(Json.obj(o)));
         for (Object o : Json.arr(m, "screens")) s.screens.add(Screen.from(Json.obj(o)));
-        s.theme = "dark".equals(Json.str(Json.obj(m, "ui"), "theme", "light")) ? "dark" : "light";
+        for (Object o : Json.arr(m, "botRuns")) s.botRuns.add(BotRun.from(Json.obj(o)));
+        String th = Json.str(Json.obj(m, "ui"), "theme", "light");
+        s.theme = th.equals("dark") || th.equals("terminal") ? th : "light";
         // Version 1 kept a household budget. Carry its investment symbols into the watchlist.
         if (m.containsKey("budget") || m.containsKey("bills")) {
             s.fromV1 = true;
@@ -55,6 +59,7 @@ public final class Studio {
         Map<String, Object> sg = new LinkedHashMap<>(); sg.put("P", sig.toJson()); m.put("sig", sg);
         List<Object> b = new ArrayList<>(); for (BacklogItem x : backlog) b.add(x.toJson()); m.put("backlog", b);
         List<Object> sc = new ArrayList<>(); for (Screen x : screens) sc.add(x.toJson()); m.put("screens", sc);
+        List<Object> br = new ArrayList<>(); for (BotRun x : botRuns) br.add(x.toJson()); m.put("botRuns", br);
         Map<String, Object> ui = new LinkedHashMap<>(); ui.put("theme", theme); m.put("ui", ui);
         return m;
     }

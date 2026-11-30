@@ -12,15 +12,23 @@ import javax.swing.plaf.metal.OceanTheme;
 
 /** Color tokens and fonts for light and dark mode, the same palette as the web studio. */
 public final class Theme {
-    public static Theme T = new Theme(false);
+    public static Theme T = new Theme("light");
 
     public final boolean dark;
+    /** "light", "dark" or "terminal" (a near-black trading-terminal palette with neon green accents). */
+    public final String mode;
+    public boolean terminal() { return mode.equals("terminal"); }
     public final Color paper, panel, ink, muted, line, soft, accent, slow, buy, sell, warn, buyBg, sellBg, holdBg, warnBg, onAccent;
     public final Color[] series;
 
-    private Theme(boolean dark) {
-        this.dark = dark;
-        if (!dark) {
+    private Theme(String mode) {
+        this.mode = mode; this.dark = !mode.equals("light");
+        if (mode.equals("terminal")) {
+            paper = c(0x05090c); panel = c(0x0a1216); ink = c(0xe4f2ec); muted = c(0x7c958d); line = c(0x173630); soft = c(0x0f1d1d);
+            accent = c(0x2ee6a6); slow = c(0xf2c14e); buy = c(0x2ee6a6); sell = c(0xff4d5e); warn = c(0xf2b33d);
+            buyBg = c(0x0b2a20); sellBg = c(0x30111a); holdBg = c(0x0c2723); warnBg = c(0x2b2310);
+            series = new Color[]{c(0x2ee6a6), c(0xf2c14e), c(0xb36bff), c(0x4fc3ff), c(0xff7ab6), c(0x8fa39c)};
+        } else if (!dark) {
             paper = c(0xf3f5f8); panel = c(0xffffff); ink = c(0x14202e); muted = c(0x5b6878); line = c(0xdbe0e7); soft = c(0xeaeef3);
             accent = c(0x0f6e78); slow = c(0xb26f12); buy = c(0x13874a); sell = c(0xc3372c); warn = c(0xa86a00);
             buyBg = c(0xe3f4ea); sellBg = c(0xfbe6e3); holdBg = c(0xe2f0f1); warnBg = c(0xfbf0dc);
@@ -67,9 +75,10 @@ public final class Theme {
     public static Font caps(float size) { return semibold.deriveFont(Map.of(TextAttribute.SIZE, size, TextAttribute.TRACKING, 0.08f)); }
 
     /** Installs the palette into Swing's defaults. Call before building any window. */
-    public static void install(boolean dark) {
+    public static void install(boolean dark) { install(dark ? "dark" : "light"); }
+    public static void install(String mode) {
         loadFonts();
-        T = new Theme(dark);
+        T = new Theme(mode == null || !(mode.equals("dark") || mode.equals("terminal")) ? "light" : mode);
         try { MetalLookAndFeel.setCurrentTheme(new OceanTheme()); UIManager.setLookAndFeel(new MetalLookAndFeel()); } catch (Exception ignored) {}
         Theme t = T;
         FontUIResource f = new FontUIResource(body(13.5f));

@@ -7,14 +7,17 @@ import java.util.*;
 public final class Practice {
     public static final double START_CASH = 100_000;
 
-    public record Trade(String date, String symbol, boolean buy, double shares, double price) {
+    /** note says who placed it: blank for you, or the bot's name and timeframe. */
+    public record Trade(String date, String symbol, boolean buy, double shares, double price, String note) {
+        public Trade(String date, String symbol, boolean buy, double shares, double price) { this(date, symbol, buy, shares, price, ""); }
         public double amount() { return shares * price; }
         static Trade from(Map<String, Object> m) {
-            return new Trade(Json.str(m, "date", ""), Json.str(m, "symbol", ""), "buy".equals(Json.str(m, "side", "buy")), Json.num(m, "shares", 0), Json.num(m, "price", 0));
+            return new Trade(Json.str(m, "date", ""), Json.str(m, "symbol", ""), "buy".equals(Json.str(m, "side", "buy")), Json.num(m, "shares", 0), Json.num(m, "price", 0), Json.str(m, "note", ""));
         }
         Map<String, Object> toJson() {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("date", date); m.put("symbol", symbol); m.put("side", buy ? "buy" : "sell"); m.put("shares", shares); m.put("price", price);
+            if (note != null && !note.isBlank()) m.put("note", note);
             return m;
         }
     }

@@ -70,6 +70,37 @@ def chart(sym, q):
     return {"chart": {"result": [{"meta": {"currency": "USD", "symbol": sym, "exchangeName": "NMS", "fullExchangeName": "NasdaqGS", "gmtoffset": -18000,
         "dataGranularity": "1d", "instrumentType": kind(sym), "longName": name, "shortName": name[:20], "regularMarketPrice": rows[-1][4]}, "timestamp": ts,
         "indicators": {"quote": [q0], "adjclose": [{"adjclose": adj}]}}], "error": None}}
+def intraday(sym, q):
+    """Minute or hourly bars that wander from each day's open to the daily close, inside the session."""
+    iv = q["interval"][0]; mins = {"1m": 1, "2m": 2, "5m": 5, "15m": 15, "30m": 30, "60m": 60, "90m": 90}[iv]
+    days = int(q.get("range", ["7d"])[0].rstrip("d"))
+    name, rows = series(sym); k = kind(sym); crypto = k == "CRYPTOCURRENCY"
+    off = 0 if crypto else -18000
+    cut = datetime.date.today() - datetime.timedelta(days=days)
+    rnd = random.Random(sym + iv)
+    out = []; prev = None
+    for r in rows:
+        d = datetime.datetime.fromtimestamp(r[0], datetime.timezone.utc).date()
+        if d <= cut: prev = r[4]; continue
+        if prev is None: prev = r[1]
+        start = datetime.datetime(d.year, d.month, d.day, 0, 0, tzinfo=datetime.timezone.utc) if crypto else datetime.datetime(d.year, d.month, d.day, 14, 30, tzinfo=datetime.timezone.utc)
+        n = (24 * 60 if crypto else 390) // mins
+        if d == datetime.date.today():   # today's session so far
+            n = max(1, min(n, int((datetime.datetime.now(datetime.timezone.utc) - start).total_seconds() // 60 // mins) + 1))
+        o0, c1 = prev, r[4]; p = o0; sd = abs(math.log(c1 / o0)) / math.sqrt(n) + 0.0015 * (3 if crypto else 1) * math.sqrt(mins / 60)
+        for j in range(n):
+            frac = (j + 1) / n
+            target = o0 * (c1 / o0) ** frac
+            o = p; p = target * math.exp(sd * rnd.gauss(0, 1) * (1 - frac) ** 0.5)
+            h = max(o, p) * (1 + abs(rnd.gauss(0, 1)) * sd * .4); l = min(o, p) * (1 - abs(rnd.gauss(0, 1)) * sd * .4)
+            t = int((start + datetime.timedelta(minutes=j * mins)).timestamp())
+            v = 0 if k == "MUTUALFUND" else int(r[5] / n * (1.6 if j < 3 or j > n - 4 else 1) * (0.6 + rnd.random()))
+            out.append([t, round(o, 4), round(h, 4), round(l, 4), round(p, 4), v])
+        prev = r[4]
+    q0 = {"open": [x[1] for x in out], "high": [x[2] for x in out], "low": [x[3] for x in out], "close": [x[4] for x in out], "volume": [x[5] for x in out]}
+    return {"chart": {"result": [{"meta": {"currency": "USD", "symbol": sym, "exchangeName": "NMS", "fullExchangeName": "NasdaqGS", "gmtoffset": off,
+        "dataGranularity": iv, "instrumentType": kind(sym), "longName": name, "shortName": name[:20], "regularMarketPrice": out[-1][4] if out else 0},
+        "timestamp": [x[0] for x in out], "indicators": {"quote": [q0]}}], "error": None}}
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -78,7 +109,9 @@ class H(BaseHTTPRequestHandler):
         if u.path.startswith("/v8/finance/chart/"):
             sym = unquote(u.path.split("/")[-1])
             if sym in ("ZZZZ", "NOPE"): return self.send(404, {"chart": {"result": None, "error": {"code": "Not Found", "description": "No data found, symbol may be delisted"}}})
-            return self.send(200, chart(sym, parse_qs(u.query)))
+            q = parse_qs(u.query)
+            if q.get("interval", ["1d"])[0] != "1d": return self.send(200, intraday(sym, q))
+            return self.send(200, chart(sym, q))
         if u.path == "/v1/finance/search":
             q = parse_qs(u.query)["q"][0].lower()
             quotes = [{"symbol": s, "shortname": n[:20], "longname": n, "quoteType": "ETF" if s in ("VTI","VXUS","BND") else "EQUITY", "typeDisp": "ETF" if s in ("VTI","VXUS","BND") else "Equity", "exchDisp": "NASDAQ"}

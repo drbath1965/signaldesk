@@ -67,6 +67,21 @@ public final class PriceDownloader {
         return new Result(full.series(), full.name(), full.currency(), full.exchange(), full.fetched(), true, full.series().size() - (saved == null ? 0 : saved.size()), full.type());
     }
 
+    /**
+     * Intraday bars (1m to 60m) for the service's full window for that size. Not adjusted for dividends;
+     * the latest bar may still be forming.
+     */
+    public static Result intraday(String sym, com.signaldesk.signals.Timeframe tf) throws Exception {
+        if (!tf.intraday() || tf.interval == null) throw new IllegalArgumentException(tf + " isn't an intraday download");
+        Exception last = null;
+        for (String host : hosts()) {
+            try { return parseChart(get(host + "/v8/finance/chart/" + enc(yahooSymbol(sym)) + "?range=" + tf.range + "&interval=" + tf.interval + "&includePrePost=false"), sym, 10, tf.interval); }
+            catch (NotFound e) { throw e; }
+            catch (Exception e) { last = e; }
+        }
+        throw last;
+    }
+
     private static Result fetch(String sym, String query, int minRows) throws Exception {
         Exception last = null;
         for (String host : hosts()) {
@@ -129,7 +144,10 @@ public final class PriceDownloader {
 
     // ------------------------------------------------------------------ parsing (public for tests)
     public static Result parseChart(String body, String sym) throws Exception { return parseChart(body, sym, 60); }
-    public static Result parseChart(String body, String sym, int minRows) throws Exception {
+    public static Result parseChart(String body, String sym, int minRows) throws Exception { return parseChart(body, sym, minRows, "1d"); }
+    /** interval "1d" keys rows by trading day; minute intervals key them by "yyyy-MM-dd HH:mm" exchange time. */
+    public static Result parseChart(String body, String sym, int minRows, String interval) throws Exception {
+        boolean daily = interval.equals("1d");
         Map<String, Object> chart = Json.obj(Json.obj(Json.parse(body)), "chart");
         Object err = chart.get("error");
         if (err instanceof Map<?, ?> em && !em.isEmpty()) throw new NotFound(Json.str(Json.obj(err), "description", "No data for " + sym + "."));
@@ -137,13 +155,13 @@ public final class PriceDownloader {
         if (results.isEmpty()) throw new NotFound("No price history found for " + sym + ".");
         Map<String, Object> r = Json.obj(results.get(0)), meta = Json.obj(r, "meta"), ind = Json.obj(r, "indicators");
         String gran = Json.str(meta, "dataGranularity", "1d");
-        if (!gran.equals("1d")) throw new Exception("The price service sent " + gran + " prices instead of daily ones.");
+        if (!gran.equals(interval)) throw new Exception("The price service sent " + gran + " prices instead of " + interval + " ones.");
         long offset = (long) Json.num(meta, "gmtoffset", 0);
         List<Object> ts = Json.arr(r, "timestamp");
         List<Object> adj = Json.arr(Json.obj(Json.arr(ind, "adjclose").isEmpty() ? null : Json.arr(ind, "adjclose").get(0)), "adjclose");
         Map<String, Object> q = Json.obj(Json.arr(ind, "quote").isEmpty() ? null : Json.arr(ind, "quote").get(0));
         List<Object> close = Json.arr(q, "close"), open = Json.arr(q, "open"), high = Json.arr(q, "high"), low = Json.arr(q, "low"), vol = Json.arr(q, "volume");
-        TreeMap<LocalDate, double[]> byDate = new TreeMap<>();
+        TreeMap<String, double[]> byDate = new TreeMap<>();
         for (int i = 0; i < ts.size(); i++) {
             if (!(ts.get(i) instanceof Number t)) continue;
             Double c = num(close, i), a = num(adj, i);
@@ -152,13 +170,14 @@ public final class PriceDownloader {
             if (a <= 0 || c <= 0) continue;
             double o = orElse(num(open, i), c), h = orElse(num(high, i), Math.max(o, c)), l = orElse(num(low, i), Math.min(o, c));
             h = Math.max(h, Math.max(o, c)); l = Math.min(l, Math.min(o, c));
-            LocalDate d = Instant.ofEpochSecond(t.longValue() + offset).atZone(ZoneOffset.UTC).toLocalDate();
+            java.time.LocalDateTime lt = Instant.ofEpochSecond(t.longValue() + offset).atZone(ZoneOffset.UTC).toLocalDateTime();
+            String d = daily ? lt.toLocalDate().toString() : lt.toLocalDate() + " " + String.format("%02d:%02d", lt.getHour(), lt.getMinute());
             byDate.put(d, new double[]{round(a), round(o), round(h), round(l), round(c), orElse(num(vol, i), 0)});
         }
-        if (byDate.size() < minRows) throw new NotFound("Only " + byDate.size() + " days of history are available for " + sym + ", too few to analyze.");
+        if (byDate.size() < minRows) throw new NotFound("Only " + byDate.size() + (daily ? " days" : " bars") + " of history are available for " + sym + ", too few to analyze.");
         int n = byDate.size(); List<String> dates = new ArrayList<>(n);
         double[] ac = new double[n], o = new double[n], h = new double[n], l = new double[n], rc = new double[n], v = new double[n]; int k = 0;
-        for (Map.Entry<LocalDate, double[]> e : byDate.entrySet()) { double[] x = e.getValue(); dates.add(e.getKey().toString()); ac[k] = x[0]; o[k] = x[1]; h[k] = x[2]; l[k] = x[3]; rc[k] = x[4]; v[k] = x[5]; k++; }
+        for (Map.Entry<String, double[]> e : byDate.entrySet()) { double[] x = e.getValue(); dates.add(e.getKey()); ac[k] = x[0]; o[k] = x[1]; h[k] = x[2]; l[k] = x[3]; rc[k] = x[4]; v[k] = x[5]; k++; }
         String name = Json.str(meta, "longName", Json.str(meta, "shortName", ""));
         return new Result(new PriceSeries(sym, dates, ac, o, h, l, rc, v), name, Json.str(meta, "currency", "USD"),
             Json.str(meta, "fullExchangeName", Json.str(meta, "exchangeName", "")), Instant.now(), true, n,

@@ -223,6 +223,11 @@ public final class PracticeView extends View {
         c.add(g);
         positions.set(c);
     }
+    private static JComponent botCell(Practice.Trade x) {
+        Theme t = Theme.T; Ui.HBox h = new Ui.HBox(8); h.add(Ui.text(x.symbol(), Theme.monoBold(13f), t.ink));
+        if (x.note() != null && !x.note().isBlank()) h.add(Ui.text("by " + x.note(), Theme.body(12f), t.accent));
+        return h;
+    }
     private void drawHistory() {
         Theme t = Theme.T; List<Practice.Trade> tr = new ArrayList<>(p().trades); Collections.reverse(tr);
         Ui.Card c = Kit.card("Trade history", Ui.muted(tr.size() + " trades, newest first"));
@@ -230,7 +235,7 @@ public final class PracticeView extends View {
         Kit.Grid g = new Kit.Grid(new String[]{"Date", "Side", "Symbol", "Shares", "Price", "Amount"}, new int[]{110, 50, -120, 100, 90, 110}, "___rrr");
         for (Practice.Trade x : tr.subList(0, Math.min(200, tr.size())))
             g.row(() -> app.analyze(x.symbol()), Ui.text(Dates.dayLong(x.date()), Theme.body(13f), t.ink), Ui.pill(x.buy() ? "Buy" : "Sell", x.buy() ? Ui.Tone.POS : Ui.Tone.NEG),
-                Ui.text(x.symbol(), Theme.monoBold(13f), t.ink), Ui.mono(fmtSh(x.shares()), 13f, t.ink), Ui.mono(Kit.price(x.price()), 13f, t.muted), Ui.mono(Fmt.money2(x.amount()), 13f, t.ink));
+                botCell(x), Ui.mono(fmtSh(x.shares()), 13f, t.ink), Ui.mono(Kit.price(x.price()), 13f, t.muted), Ui.mono(Fmt.money2(x.amount()), 13f, t.ink));
         c.add(g);
         history.set(c);
     }
