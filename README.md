@@ -14,8 +14,9 @@ Version 2.0 of the desktop app is about investing and learning only. The househo
 - **Research**: line, candlestick or OHLC charts over the full daily history with SMA, EMA 21, SMA 200, Bollinger Bands, volume, RSI and MACD; the Signal Desk score with its four parts and plain-language reasons; key statistics (returns from 1 month to 5 years, 52-week range, volatility, drawdown, beta against the S&P 500, average volume); and the buy/sell rules backtested over five years against buy-and-hold.
 - **Picks**: rank 30 large US stocks, 15 ETFs, 12 mutual funds, 38 dividend payers (30 companies and 8 dividend ETFs), 10 cryptocurrencies or your watchlist. Sort by score, dividend yield, 1-year or 3-month return, volatility or drawdown.
 - **My screens** (on Picks): build and save your own screens. Choose which lists and extra tickers to look in, which kinds to keep (stock, ETF, mutual fund, crypto), and any rules: minimum score, dividend yield, 1-year and 3-month return, maximum volatility and 1-year drop, price above its 200-day average, today's call. Starts from blank or from a template (Dividend income, Strong uptrends, Calm and steady funds), and shows how many symbols pass as you type.
+- **Crypto**: buy and sell signals for the 10 major coins (plus any crypto on your watchlist) from the Crypto Trend strategy, on 1H, 4H or 1D bars. A Bitcoin market filter banner (risk on or off); a signal board with price, 24h, 7-day and 30-day change, the current signal (Buy, Sell, Hold, Wait), when it fired, how many of the four buy conditions hold, the trailing stop and the backtest against holding; and for the selected coin a chart with buy/sell markers, EMA lines, open-trade shading and the trailing stop, a "signal now" card with the condition checklist, the signal history with each trade's result, a backtest after fees, adjustable settings, and a switch to let the Crypto Trend bot trade the coin in the practice portfolio.
 - **Practice**: a paper-trading portfolio that starts with $100,000 of pretend money. Buy and sell in dollars or shares (fractions allowed) at the latest close, and compare your results with the S&P 500 over the same period.
-- **Learn**: 14 lessons from "what you own when you buy a stock" to "backtests and their limits", each with a three-question quiz, plus a searchable glossary of 67 terms. Every statistic, score part and chart control has a **?** button that explains it and links to the glossary.
+- **Learn**: 14 lessons from "what you own when you buy a stock" to "backtests and their limits", each with a three-question quiz, plus a searchable glossary of 68 terms. Every statistic, score part and chart control has a **?** button that explains it and links to the glossary.
 - **Backlog**: the project's own to-do board.
 
 ### How the score works
@@ -44,6 +45,11 @@ Each symbol is scored from its price history alone, so stocks, funds and crypto 
 |---|---|
 | ![Custom screen](docs/picks-screen.png) | ![Screen editor](docs/screen-editor.png) |
 
+### The Crypto Trend strategy
+Long-only and built for coins that trade around the clock and swing hard. **Buy** when all four conditions hold (EMA 21 above EMA 50 with price above EMA 50; RSI between 50 and 75; Bitcoin above its own 50 EMA; price above EMA 21) and a trigger fires: EMA 21 crossing above EMA 50, a close above the prior 20-bar high, or a close back above EMA 21 after a dip. **Sell** on a close below the trailing stop (highest close since buying minus 3 × the 14-bar ATR, only ever raised) or when EMA 21 crosses below EMA 50. Backtests charge 0.1% per side. Every setting can be changed on the page.
+
+![Crypto](docs/crypto.png)
+
 ### Themes
 Light, Dark and Terminal (near-black with neon green accents, styled after trading terminals). Switch at the bottom of the sidebar.
 
@@ -56,10 +62,10 @@ Dividend yield is worked out from the price history: Yahoo's adjusted close step
 ## Desktop app
 
 ### Run
-Double-click `SignalDesk-2.2.0.jar` (the number is the version), or:
+Double-click `SignalDesk-2.3.0.jar` (the number is the version), or:
 
 ```sh
-java -jar SignalDesk-2.2.0.jar
+java -jar SignalDesk-2.3.0.jar
 ```
 
 Requires Java 17 or newer. There are no other dependencies. Opening a version 1 data file keeps a copy as `backups/studio-v1-<date>.json` and turns its investment symbols into your watchlist.
@@ -83,7 +89,7 @@ desktop/src/com/signaldesk/
   ui/               Swing window, theme (light and dark), widgets, charts, background price service
   ui/views/         one class per section
 desktop/res/        bundled fonts (licenses included) and learning content
-desktop/test/       BotTest (timeframes, every bot, structure, a bot trading the practice portfolio), Roundtrip (save, reload, version 1 migration), Shots (renders each section),
+desktop/test/       BotTest (timeframes, every bot, structure, the Crypto Trend strategy, a bot trading the practice portfolio), Roundtrip (save, reload, version 1 migration), Shots (renders each section),
                     AutoPrices + mock/yahoo_mock.py (end-to-end downloads against a local stand-in server),
                     HistoryTest (full download, saved file, incremental merge, re-download after a dividend),
                     ChartShots (renders the chart types)

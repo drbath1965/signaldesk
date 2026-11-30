@@ -32,6 +32,12 @@ final class PriceChart extends JComponent {
     private Type type = Type.CANDLE; private Set<String> on = new LinkedHashSet<>(DEFAULTS); private int view = 252;
     private Integer hover; private final IntConsumer onHover;
     private double[] smaF, smaS, ema21, sma200, bbM, bbU, bbL, rsi, macd, macdSig, macdHist, ema20, ema50, ema200;
+    /** A line drawn over prices, such as a strategy's averages or its trailing stop. */
+    record Line(double[] v, Color color, String label, boolean dashed) {}
+    private List<Line> lines = List.of();
+    private boolean[] cHeld; private List<int[]> cMarks = List.of();
+    /** Overlays and buy (1) / sell (0) markers from a strategy other than the Research engine, indexed like the series. */
+    void custom(List<Line> lines, boolean[] held, List<int[]> marks) { this.lines = lines == null ? List.of() : lines; cHeld = held; cMarks = marks == null ? List.of() : marks; repaint(); }
     private int mainH = MAIN_H; private boolean values; private String tfLabel = "";
     /** Taller or shorter price panel. */
     void mainHeight(int h) { mainH = h; resize(); }
@@ -130,7 +136,8 @@ final class PriceChart extends JComponent {
         if (on.contains(EMA20)) leg.add(new Object[]{"EMA 20" + val(ema20, vi), emaColor(20)});
         if (on.contains(EMA50)) leg.add(new Object[]{"EMA 50" + val(ema50, vi), emaColor(50)});
         if (on.contains(EMA200)) leg.add(new Object[]{"EMA 200" + val(ema200, vi), emaColor(200)});
-        if (on.contains(SIGNALS) && e != null) { leg.add(new Object[]{"Buy", t.buy}); leg.add(new Object[]{"Sell", t.sell}); }
+        if (on.contains(SIGNALS) && (e != null || cHeld != null)) { leg.add(new Object[]{"Buy", t.buy}); leg.add(new Object[]{"Sell", t.sell}); }
+        for (Line ln : lines) leg.add(new Object[]{ln.label() + val(ln.v(), hover != null ? hover : b), ln.color()});
         int lx = PAD_L; g.setFont(Theme.body(12f)); FontMetrics lf = g.getFontMetrics();
         for (Object[] o : leg) { g.setColor((Color) o[1]); g.fillRoundRect(lx, 6, 12, 4, 2, 2); g.setColor(t.muted); g.drawString((String) o[0], lx + 17, 12); lx += 17 + lf.stringWidth((String) o[0]) + 16; }
         if (type != Type.LINE && !d.hasOhlc()) { g.setColor(t.warn); String s = "Candles need open, high and low prices; this file has closes only"; g.drawString(s, W - PAD_R - lf.stringWidth(s), 12); }
@@ -147,6 +154,14 @@ final class PriceChart extends JComponent {
         final double L = lo, H = hi;
         java.util.function.DoubleUnaryOperator Y = v -> top + h - (v - L) / (H - L) * h;
         grid(g, top, h, lo, hi, niceTicks(lo, hi, 5), plotW, v -> Math.abs(v) >= 1000 ? String.format("%.0f", v) : String.format(v < 10 ? "%.2f" : "%.1f", v));
+        if (on.contains(SIGNALS) && e == null && cHeld != null) {
+            g.setColor(Theme.alpha(t.buy, .07)); Integer run = null;
+            for (int i = a; i <= b + 1; i++) {
+                boolean held = i <= b && i < cHeld.length && cHeld[i];
+                if (held && run == null) run = i;
+                if (!held && run != null) { g.fill(new Rectangle2D.Double(X.applyAsDouble(run) - bw / 2, top, (i - run) * bw, h)); run = null; }
+            }
+        }
         if (on.contains(SIGNALS) && e != null) {   // shade days the strategy held the stock
             g.setColor(Theme.alpha(t.buy, .07)); Integer run = null;
             for (int i = a; i <= b + 1; i++) {
@@ -170,7 +185,16 @@ final class PriceChart extends JComponent {
         if (on.contains(EMA20)) line(g, ema20, a, b, X, Y, emaColor(20), 1.5f, false);
         if (on.contains(EMA21)) line(g, ema21, a, b, X, Y, t.series[2], 1.5f, false);
         if (on.contains(SMA)) { line(g, smaS, a, b, X, Y, t.slow, 1.6f, false); line(g, smaF, a, b, X, Y, t.accent, 1.6f, false); }
+        for (Line ln : lines) line(g, ln.v(), a, b, X, Y, ln.color(), 1.5f, ln.dashed());
         if (bars) drawBars(g, a, b, X, Y, bw); else line(g, d.close(), a, b, X, Y, t.ink, 1.4f, false);
+        if (on.contains(SIGNALS) && e == null) for (int[] mk : cMarks) {
+            int i = mk[0]; boolean buy = mk[1] == 1; if (i < a || i > b) continue;
+            double x = X.applyAsDouble(i), z = Math.max(4.5, Math.min(7, bw * 0.8));
+            double y = buy ? Y.applyAsDouble(bars ? d.adjLow(i) : d.close()[i]) + 6 + z : Y.applyAsDouble(bars ? d.adjHigh(i) : d.close()[i]) - 6 - z;
+            Path2D tri = new Path2D.Double();
+            if (buy) { tri.moveTo(x, y - z); tri.lineTo(x - z, y + z); tri.lineTo(x + z, y + z); } else { tri.moveTo(x, y + z); tri.lineTo(x - z, y - z); tri.lineTo(x + z, y - z); }
+            tri.closePath(); g.setColor(t.panel); g.setStroke(new BasicStroke(2.5f)); g.draw(tri); g.setColor(buy ? t.buy : t.sell); g.fill(tri);
+        }
         if (on.contains(SIGNALS) && e != null) for (SignalEngine.Signal s : e.signals) {
             int i = s.i() + off; if (i < a || i > b) continue;
             double x = X.applyAsDouble(i), z = Math.max(4.5, Math.min(7, bw * 0.8));
@@ -279,6 +303,7 @@ final class PriceChart extends JComponent {
         if (on.contains(EMA20)) l.add(ema20);
         if (on.contains(EMA50)) l.add(ema50);
         if (on.contains(EMA200)) l.add(ema200);
+        for (Line ln : lines) l.add(ln.v());
         return l;
     }
     private void drawBars(Graphics2D g, int a, int b, java.util.function.IntToDoubleFunction X, java.util.function.DoubleUnaryOperator Y, double bw) {

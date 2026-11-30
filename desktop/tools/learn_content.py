@@ -243,6 +243,7 @@ GLOSSARY = [
  ("Total return", "Price change plus dividends or other payouts, over a period."),
  ("Trailing stop", "A sell rule that triggers when price falls a set percentage below its highest point since you bought."),
  ("Trend", "The general direction of prices over a period: up, down or sideways."),
+ ("Market filter", "A rule that only allows trades when the broader market is healthy, such as buying coins only while Bitcoin is above its moving average."),
  ("Timeframe", "How much time each bar on a chart covers: 1 minute, 1 hour, 1 day, 1 week and so on."),
  ("Swing high and swing low", "A peak (or trough) with lower highs (or higher lows) on both sides of it. Signal Desk uses three bars either side."),
  ("Break of structure", "A close above the last swing high after a run of lower highs (or below the last swing low after higher lows): a possible trend change."),
@@ -295,6 +296,9 @@ EXPLAIN = {
  "ws-obs": ("Observations", "Plain-language facts about the chart right now: where price sits against the EMAs, the swing structure, volume on the last finished bar against its 20-bar average, RSI extremes, 60-bar highs or lows, and squeezed Bollinger Bands. Green leans positive, red negative, grey neutral.", "Trend"),
  "ws-bot-backtest": ("Bot backtest", "The bot's rules replayed over the bars on this chart (up to the last 1,500), buying and selling at the close of each signal bar with no costs, compared with simply holding over the same bars. Worst drop is the biggest fall in value while the bot held.", "Backtest"),
  "ws-bot-auto": ("Auto-trading in practice", "A switched-on bot checks its chart about once a minute while Signal Desk is open and acts once on each finished bar. On a fresh buy signal it spends up to the set amount of practice cash; on the sell signal it sells what it bought. It waits for a new signal rather than buying into a trade already under way. Trades show in Practice with the bot's name. It never touches a real account.", "Trading bot"),
+ "crypto-strategy": ("Crypto Trend strategy", "A trend-following strategy for coins. It buys when four conditions hold (fast EMA above slow EMA with price above the slow EMA, RSI between 50 and the ceiling, Bitcoin in an uptrend, price above the fast EMA) and a trigger fires: an EMA crossover, a close above the prior 20-bar high, or a close back above the fast EMA after a dip. It sells on a close below an ATR trailing stop or when the fast EMA crosses below the slow one. Long-only; it never bets on falling prices.", "Trailing stop"),
+ "crypto-filter": ("Market filter", "Most coins rise and fall with Bitcoin. While Bitcoin is below its slow EMA, the strategy makes no new buys in other coins, which avoids many losing trades in crypto bear markets at the cost of missing some early rebounds. Open trades still exit on their own stops. You can turn the filter off in the settings.", "Market filter"),
+ "crypto-backtest": ("Crypto backtest", "The strategy replayed on the bars shown (up to the last 1,500), filling at each signal bar's close and charging the fee on each buy and sell, compared with holding the coin over the same bars. Time in market is the share of bars the strategy held the coin.", "Backtest"),
  "asset-type": ("Asset type", "Stock, ETF, mutual fund, crypto or index, as reported by the price service. It affects trading hours, how returns are annualized, and which lessons apply.", "Fund"),
 }
 

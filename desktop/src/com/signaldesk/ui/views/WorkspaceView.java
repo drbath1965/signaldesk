@@ -114,9 +114,16 @@ public final class WorkspaceView extends View {
         chart.timeframe(tf.label);
         chart.set(s, null, 0, app.studio().sig);
         PriceSeries tail = s.size() > BOT_BARS ? s.tail(BOT_BARS) : s;
-        ctx = new Bots.Ctx(tail, tf, app.studio().sig);
+        ctx = new Bots.Ctx(tail, tf, app.studio().sig); ctx.cp = app.studio().crypto;
         botStatus.clear();
         for (Bots.Bot b : Bots.ALL) botStatus.put(b.id, b.status(ctx));
+        if (app.prices().type(sym) == AssetType.CRYPTO && !sym.equals("BTC-USD")) {
+            Bots.Ctx mine = ctx; String want = sym; Timeframe wtf = tf;
+            app.priceService().bars("BTC-USD", tf, false, btc -> {
+                if (mine != ctx || !want.equals(sym) || wtf != tf) return;
+                ctx.market = btc; botStatus.put("crypto", Bots.find("crypto").status(ctx)); drawConveyor(); drawBotDetail();
+            }, ex -> {});
+        }
         drawHead(); drawReadout(-1); drawStructure(); drawStatus(); drawFeed(); drawList(); drawConveyor(); drawBotDetail();
     }
 

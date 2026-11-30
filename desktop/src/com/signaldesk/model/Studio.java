@@ -20,6 +20,8 @@ public final class Studio {
     public final List<Screen> screens = new ArrayList<>();
     /** Bots switched on to trade the practice portfolio. */
     public final List<BotRun> botRuns = new ArrayList<>();
+    /** Settings for the Crypto page's strategy. */
+    public CryptoParams crypto = new CryptoParams();
     public String theme = "light";
     /** True when loaded from a version 1 file that still held budget, bills and other removed sections. */
     public transient boolean fromV1;
@@ -36,6 +38,7 @@ public final class Studio {
         for (Object o : Json.arr(m, "backlog")) s.backlog.add(BacklogItem.from(Json.obj(o)));
         for (Object o : Json.arr(m, "screens")) s.screens.add(Screen.from(Json.obj(o)));
         for (Object o : Json.arr(m, "botRuns")) s.botRuns.add(BotRun.from(Json.obj(o)));
+        if (m.get("crypto") != null) s.crypto = CryptoParams.from(Json.obj(m, "crypto"));
         String th = Json.str(Json.obj(m, "ui"), "theme", "light");
         s.theme = th.equals("dark") || th.equals("terminal") ? th : "light";
         // Version 1 kept a household budget. Carry its investment symbols into the watchlist.
@@ -60,6 +63,7 @@ public final class Studio {
         List<Object> b = new ArrayList<>(); for (BacklogItem x : backlog) b.add(x.toJson()); m.put("backlog", b);
         List<Object> sc = new ArrayList<>(); for (Screen x : screens) sc.add(x.toJson()); m.put("screens", sc);
         List<Object> br = new ArrayList<>(); for (BotRun x : botRuns) br.add(x.toJson()); m.put("botRuns", br);
+        m.put("crypto", crypto.toJson());
         Map<String, Object> ui = new LinkedHashMap<>(); ui.put("theme", theme); m.put("ui", ui);
         return m;
     }

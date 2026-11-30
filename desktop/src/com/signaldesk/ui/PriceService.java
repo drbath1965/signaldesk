@@ -15,6 +15,13 @@ import javax.swing.SwingWorker;
 public final class PriceService {
     private final MainFrame app;
     private final Set<String> inFlight = new HashSet<>();
+    /** Callers that asked for something already downloading; they're answered when it finishes. */
+    private final Map<String, List<Object[]>> waiting = new HashMap<>();
+    @SuppressWarnings("unchecked")
+    private void answer(String key, PriceSeries ok, Exception err) {
+        List<Object[]> w = waiting.remove(key); if (w == null) return;
+        for (Object[] x : w) { if (ok != null) ((Consumer<PriceSeries>) x[0]).accept(ok); else ((Consumer<Exception>) x[1]).accept(err); }
+    }
     private boolean batchBusy;
     private Instant updated;
     private String problem;
@@ -33,7 +40,8 @@ public final class PriceService {
         Timeframe src = tf.source();
         if (!force && barStore().isFresh(s, src)) { PriceSeries b = barStore().get(s, src); if (b != null) { onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(b) : b); return; } }
         String key = s + "@" + src.interval;
-        if (!inFlight.add(key)) return;
+        java.util.function.UnaryOperator<PriceSeries> shape = b -> tf == Timeframe.H4 ? Timeframe.fourHour(b) : b;
+        if (!inFlight.add(key)) { waiting.computeIfAbsent(key + "|" + tf, k -> new ArrayList<>()).add(new Object[]{(Consumer<PriceSeries>) b -> onData.accept(shape.apply(b)), onError}); return; }
         new SwingWorker<PriceSeries, Void>() {
             @Override protected PriceSeries doInBackground() throws Exception {
                 PriceDownloader.Result r = PriceDownloader.intraday(s, src);
@@ -43,12 +51,12 @@ public final class PriceService {
             }
             @Override protected void done() {
                 inFlight.remove(key);
-                try { PriceSeries b = get(); updated = Instant.now(); problem = null; onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(b) : b); }
+                try { PriceSeries b = get(); updated = Instant.now(); problem = null; onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(b) : b); answerAll(key, b, null); }
                 catch (Exception ex) {
                     Exception c = ex.getCause() instanceof Exception e ? e : ex;
                     PriceSeries old = barStore().get(s, src);   // fall back to the last saved bars
-                    if (old != null && !(c instanceof PriceDownloader.NotFound)) { problem = "Couldn't reach the price service. Showing the last bars saved."; onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(old) : old); }
-                    else onError.accept(c);
+                    if (old != null && !(c instanceof PriceDownloader.NotFound)) { problem = "Couldn't reach the price service. Showing the last bars saved."; onData.accept(tf == Timeframe.H4 ? Timeframe.fourHour(old) : old); answerAll(key, old, null); }
+                    else { onError.accept(c); answerAll(key, null, c); }
                 }
             }
         }.execute();
@@ -64,7 +72,7 @@ public final class PriceService {
     public void fetch(String sym, Mode mode, Consumer<PriceSeries> onData, Consumer<Exception> onError) {
         String s = PriceStore.clean(sym);
         if (mode == Mode.CACHED && store().isFresh(s)) { onData.accept(store().get(s)); return; }
-        if (!inFlight.add(s)) return;
+        if (!inFlight.add(s)) { waiting.computeIfAbsent(s, k -> new ArrayList<>()).add(new Object[]{onData, onError}); return; }
         new SwingWorker<PriceDownloader.Result, Void>() {
             @Override protected PriceDownloader.Result doInBackground() throws Exception {
                 PriceDownloader.Result r = PriceDownloader.download(s, mode == Mode.FULL ? null : store().get(s));
@@ -73,10 +81,15 @@ public final class PriceService {
             }
             @Override protected void done() {
                 inFlight.remove(s);
-                try { onData.accept(get().series()); }
-                catch (Exception ex) { onError.accept(ex.getCause() instanceof Exception c ? c : ex); }
+                try { PriceSeries r = get().series(); onData.accept(r); answer(s, r, null); }
+                catch (Exception ex) { Exception c = ex.getCause() instanceof Exception cc ? cc : ex; onError.accept(c); answer(s, null, c); }
             }
         }.execute();
+    }
+
+    /** Answers everyone waiting on the same source bars, whatever timeframe they asked for. */
+    private void answerAll(String key, PriceSeries b, Exception err) {
+        for (String k : new ArrayList<>(waiting.keySet())) if (k.startsWith(key + "|")) answer(k, b, err);
     }
 
     /** What the home page keeps current: market indexes, the S&P 500 benchmark, the watchlist and practice positions. */

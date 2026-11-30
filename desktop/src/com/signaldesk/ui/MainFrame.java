@@ -22,7 +22,7 @@ public final class MainFrame extends JFrame {
     public static final String VERSION = java.util.Optional.ofNullable(MainFrame.class.getPackage().getImplementationVersion()).orElse("dev");
     private static final Map<String, String> SECTIONS = new LinkedHashMap<>();
     static {
-        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks");
+        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks"); SECTIONS.put("crypto", "Crypto");
         SECTIONS.put("practice", "Practice"); SECTIONS.put("learn", "Learn"); SECTIONS.put("backlog", "Backlog");
     }
 
@@ -97,6 +97,7 @@ public final class MainFrame extends JFrame {
             case "research" -> new ResearchView(this, arg);
             case "workspace" -> new WorkspaceView(this, arg);
             case "picks" -> new PicksView(this);
+            case "crypto" -> new CryptoView(this, arg);
             case "practice" -> new PracticeView(this, arg);
             case "learn" -> new LearnView(this, arg);
             case "backlog" -> new BacklogView(this);
@@ -111,6 +112,8 @@ public final class MainFrame extends JFrame {
     }
     /** Open Research on a symbol. */
     public void analyze(String sym) { pendingArg = sym; navigate("research"); }
+    /** Open the Crypto page on a coin. */
+    public void crypto(String sym) { pendingArg = sym; navigate("crypto"); }
     /** Open the Workspace on a symbol. */
     public void workspace(String sym) { pendingArg = sym; navigate("workspace"); }
     /** Open Practice with a trade ticket for a symbol. */

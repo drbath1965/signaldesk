@@ -12,6 +12,7 @@ public final class Icons {
         g.setColor(c); g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         switch (key) {
             case "markets" -> { path(g, 3, 17, 8, 12, 12, 15, 20, 7); path(g, 15, 7, 20, 7, 20, 12); path(g, 3, 21, 21, 21); }
+            case "crypto" -> { g.draw(new Ellipse2D.Double(3, 3, 18, 18)); path(g, 10, 7, 10, 17); path(g, 13, 7, 13, 17); path(g, 9, 8, 14.5, 8, 15.5, 10, 14.5, 12, 9, 12); path(g, 14.5, 12, 16, 14, 14.5, 16, 9, 16); }
             case "workspace" -> { g.draw(new RoundRectangle2D.Double(3, 4, 18, 16, 2.5, 2.5)); path(g, 9, 4, 9, 20); path(g, 9, 15, 21, 15); path(g, 11, 12, 14, 9, 16, 11, 19, 7); }
             case "research" -> { g.draw(new Ellipse2D.Double(4, 4, 12, 12)); path(g, 14.5, 14.5, 20.5, 20.5); path(g, 7, 12, 9, 9.5, 11, 11, 13, 8); }
             case "picks" -> { path(g, 4, 6, 20, 6); path(g, 4, 12, 16, 12); path(g, 4, 18, 11, 18); }

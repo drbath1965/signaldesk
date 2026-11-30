@@ -44,6 +44,22 @@ public class BotTest {
     boolean sameDay = true; for (Bots.Trade t : orb.trades()) if (!xo.s.dates().get(t.in()).substring(0, 10).equals(xo.s.dates().get(t.out()).substring(0, 10))) sameDay = false;
     check(!orb.trades().isEmpty() && sameDay, "Opening Range trades open and close within the same session (" + orb.trades().size() + " trades)");
 
+    // Crypto Trend strategy
+    PriceSeries btc = PriceDownloader.download("BTC-USD", null).series(), eth = PriceDownloader.download("ETH-USD", null).series();
+    com.signaldesk.model.CryptoParams cp = new com.signaldesk.model.CryptoParams();
+    CryptoStrategy cs = CryptoStrategy.run(eth.tail(1500), btc, cp);
+    boolean alt = true; for (int i = 0; i < cs.signals.size(); i++) if (cs.signals.get(i).buy() != (i % 2 == 0)) alt = false;
+    check(!cs.signals.isEmpty() && alt, "crypto signals alternate buy, sell, buy… (" + cs.signals.size() + " signals)");
+    boolean ratchet = true; for (int i = 1; i < cs.n; i++) if (cs.held[i] && cs.held[i - 1] && !Double.isNaN(cs.stop[i - 1]) && cs.stop[i] < cs.stop[i - 1] - 1e-9) ratchet = false;
+    check(ratchet, "the trailing stop is never lowered during a trade");
+    boolean filt = true; for (CryptoStrategy.Signal x : cs.signals) if (x.buy() && !cs.regime[x.i()]) filt = false;
+    check(cs.hasMarket && filt, "no ETH buys while Bitcoin is below its 50 EMA");
+    cp.btcFilter = false; CryptoStrategy free = CryptoStrategy.run(eth.tail(1500), btc, cp); cp.btcFilter = true;
+    check(free.signals.size() >= cs.signals.size(), "turning the market filter off allows at least as many signals (" + free.signals.size() + " vs " + cs.signals.size() + ")");
+    Bots.Ctx cx = new Bots.Ctx(eth.tail(1500), Timeframe.D1, p); cx.market = btc; cx.cp = cp;
+    check(Arrays.equals(Bots.find("crypto").positions(cx), cs.held), "the Crypto Trend bot holds exactly when the Crypto page's strategy does");
+    System.out.println("  ETH 1D: call " + cs.call + " — " + cs.why + String.format(Locale.US, " | strategy %+.0f%% vs hold %+.0f%%, %d trades", cs.total * 100, cs.buyHold * 100, cs.trades.size()));
+
     // a bot trading the practice portfolio
     SwingUtilities.invokeAndWait(() -> Theme.install(false));
     Studio s = Studio.fresh(); StudioStore store = new StudioStore(AppPaths.studioFile());

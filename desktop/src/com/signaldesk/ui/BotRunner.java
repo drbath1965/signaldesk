@@ -21,17 +21,22 @@ public final class BotRunner {
 
     public void check(BotRun r, Runnable after) {
         Timeframe tf = Timeframe.of(r.tf);
-        app.priceService().bars(r.symbol, tf, false, s -> { evaluate(r, s, tf); if (after != null) after.run(); },
+        java.util.function.Consumer<PriceSeries> go = btc -> app.priceService().bars(r.symbol, tf, false, s -> { evaluate(r, s, tf, btc); if (after != null) after.run(); },
             ex -> { r.status = "Couldn't get prices: " + PriceService.explain(ex); if (after != null) after.run(); });
+        // the Crypto Trend bot's market filter needs Bitcoin on the same timeframe
+        if (r.bot.equals("crypto") && !r.symbol.equals("BTC-USD")) app.priceService().bars("BTC-USD", tf, false, go, ex -> go.accept(null));
+        else go.accept(null);
     }
 
     /** Looks at the newest finished bar once and places a practice trade if the bot's position changed. */
-    public void evaluate(BotRun r, PriceSeries all, Timeframe tf) {
+    public void evaluate(BotRun r, PriceSeries all, Timeframe tf) { evaluate(r, all, tf, null); }
+    public void evaluate(BotRun r, PriceSeries all, Timeframe tf, PriceSeries market) {
         Bots.Bot bot = Bots.find(r.bot);
         if (bot == null || all == null || all.size() < 30) return;
         if (!bot.works(tf)) { r.status = bot.name + " works on " + bot.best + " charts."; return; }
         PriceSeries s = all.size() > 1500 ? all.tail(1500) : all;
         Bots.Ctx x = new Bots.Ctx(s, tf, app.studio().sig);
+        x.market = market; x.cp = app.studio().crypto;
         int idx = tf.intraday() ? x.n - 2 : x.n - 1;   // intraday's newest bar is still forming
         if (idx < 1) return;
         String bar = s.dates().get(idx);

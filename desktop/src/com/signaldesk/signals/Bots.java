@@ -26,6 +26,9 @@ public final class Bots {
         final double[] c, e9, e20, e21, e50, e200, rsi, macd, sig, hist, bbM, bbL, hi20, lo10, avgVol;
         final double[] swingHi, prevSwingHi, swingLo, orHi, orLo; final boolean[] lastOfDay;
         final SignalParams p;
+        /** Bitcoin bars on the same timeframe, for the Crypto Trend bot's market filter (optional). */
+        public PriceSeries market;
+        public com.signaldesk.model.CryptoParams cp = new com.signaldesk.model.CryptoParams();
         public Ctx(PriceSeries s, Timeframe tf, SignalParams p) {
             this.s = s; this.tf = tf; this.p = p; n = s.size(); c = s.close();
             e9 = Indicators.ema(c, 9); e20 = Indicators.ema(c, 20); e21 = Indicators.ema(c, 21); e50 = Indicators.ema(c, 50); e200 = Indicators.ema(c, 200);
@@ -87,6 +90,10 @@ public final class Bots {
                 SignalEngine e = SignalEngine.run(x.s, x.p);
                 if (e.error == null) for (int i = 0; i < x.n && i < e.held.length; i++) p[i] = e.held[i];
                 return p;
+            }
+            if (id.equals("crypto")) {
+                boolean[] h = CryptoStrategy.run(x.s, x.market, x.cp).held;
+                System.arraycopy(h, 0, p, 0, Math.min(h.length, p.length)); return p;
             }
             boolean in = false; int eb = -1; double ep = 0;
             for (int i = 1; i < x.n; i++) {
@@ -192,6 +199,11 @@ public final class Bots {
             (x, i) -> x.ok(x.swingHi[i], x.prevSwingHi[i]) && x.swingHi[i] < x.prevSwingHi[i] && x.c[i] > x.swingHi[i] && x.c[i - 1] <= x.swingHi[i],
             (x, i, eb, ep) -> x.ok(x.swingLo[i]) && x.c[i] < x.swingLo[i] && i > eb,
             (x, i) -> x.ok(x.swingHi[i], x.prevSwingHi[i]) && x.swingHi[i] < x.prevSwingHi[i] && x.c[i] < x.swingHi[i] && x.c[i] >= x.swingHi[i] * 0.98),
+        new Bot("crypto", "Crypto Trend", "Crypto trend",
+            "The Crypto page's strategy: buys an uptrend with healthy momentum while Bitcoin is in an uptrend too, then rides it with a trailing stop based on the average true range.",
+            "EMA 21 above EMA 50, RSI between 50 and 75, Bitcoin above its 50 EMA, then an EMA cross, a 20-bar breakout or a reclaim of EMA 21.",
+            "Close below the ATR trailing stop, or EMA 21 crosses below EMA 50.", "", "any", null,
+            (x, i) -> false, (x, i, eb, ep) -> false, null),
         new Bot("mine", "My Strategy", "Your settings",
             "The buy/sell rules from the Research page, using your own settings: a fast/slow average crossover confirmed by MACD, RSI dip buys, a trailing stop and trend-break exits.",
             "Your Research strategy's buy rules.", "Your Research strategy's sell rules and trailing stop.", "", "any", null,

@@ -45,6 +45,7 @@ public class Shots {
           case "lesson" -> f[0].learn("lesson:risk");
           case "glossary" -> f[0].learn("term:beta");
           case "research-ko" -> f[0].analyze("KO");
+          case "crypto-4h" -> { f[0].studio().crypto.tf = "4H"; f[0].crypto("SOL-USD"); }
           case "workspace" -> { com.signaldesk.ui.views.WorkspaceView.preset("AAPL", "1D"); f[0].navigate("workspace"); }
           case "ws-1h" -> { com.signaldesk.ui.views.WorkspaceView.preset("BTC-USD", "1H"); f[0].navigate("workspace"); }
           case "ws-5m" -> { com.signaldesk.ui.views.WorkspaceView.preset("MSFT", "5m"); f[0].navigate("workspace"); }
@@ -56,7 +57,7 @@ public class Shots {
           default -> f[0].navigate(sec);
         }
       });
-      Thread.sleep(sec.startsWith("research") ? 1500 : sec.startsWith("w") ? 4000 : 600);
+      Thread.sleep(sec.startsWith("research") ? 1500 : sec.startsWith("w") || sec.startsWith("crypto") ? 6000 : 600);
       if (sec.equals("editor")) {
         Thread.sleep(800);
         SwingUtilities.invokeAndWait(() -> {
