@@ -120,9 +120,12 @@ public final class Bots {
         }
 
         /** Replays the rules over the bars, buying and selling at the close of each signal bar, with no costs. */
-        public Backtest backtest(Ctx x) {
+        public Backtest backtest(Ctx x) { return backtest(x, Integer.MAX_VALUE); }
+        /** Backtest over at most the last {@code bars} bars, with positions worked out from the whole history. */
+        public Backtest backtest(Ctx x, int bars) {
             boolean[] p = positions(x); List<Trade> ts = new ArrayList<>();
-            int start = Math.min(x.n - 1, Math.max(1, warmup(x))); int in = -1;
+            int start = Math.min(x.n - 1, Math.max(Math.max(1, warmup(x)), bars >= x.n ? 0 : x.n - bars)); int in = -1;
+            if (start > 0 && p[start - 1]) { while (start < x.n && p[start]) start++; start = Math.min(start, x.n - 1); }
             double eq = 1, peak = 1, dd = 0;
             for (int i = start; i < x.n; i++) {
                 if (in >= 0) { double v = eq * x.c[i] / x.c[in]; peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); }

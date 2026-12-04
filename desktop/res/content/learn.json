@@ -1464,7 +1464,7 @@
   },
   "ws-bot-backtest": {
    "title": "Bot backtest",
-   "body": "The bot's rules replayed over the bars on this chart (up to the last 1,500), buying and selling at the close of each signal bar with no costs, compared with simply holding over the same bars. Worst drop is the biggest fall in value while the bot held.",
+   "body": "The bot's rules replayed over the last 1,500 bars on this chart (its holdings are worked out from the full history), buying and selling at the close of each signal bar with no costs, compared with simply holding over the same bars. Worst drop is the biggest fall in value while the bot held.",
    "term": "Backtest"
   },
   "ws-bot-auto": {
@@ -1484,7 +1484,7 @@
   },
   "crypto-backtest": {
    "title": "Crypto backtest",
-   "body": "The strategy replayed on the bars shown (up to the last 1,500), filling at each signal bar's close and charging the fee on each buy and sell, compared with holding the coin over the same bars. Time in market is the share of bars the strategy held the coin.",
+   "body": "The strategy replayed over the most recent 1,500 bars (holdings are worked out from the full history), filling at each signal bar's close and charging the fee on each buy and sell, compared with holding the coin over the same bars. Time in market is the share of bars the strategy held the coin.",
    "term": "Backtest"
   },
   "asset-type": {

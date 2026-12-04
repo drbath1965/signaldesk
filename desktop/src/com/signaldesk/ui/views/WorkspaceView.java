@@ -113,8 +113,7 @@ public final class WorkspaceView extends View {
         bars = s;
         chart.timeframe(tf.label);
         chart.set(s, null, 0, app.studio().sig);
-        PriceSeries tail = s.size() > BOT_BARS ? s.tail(BOT_BARS) : s;
-        ctx = new Bots.Ctx(tail, tf, app.studio().sig); ctx.cp = app.studio().crypto;
+        ctx = new Bots.Ctx(s, tf, app.studio().sig); ctx.cp = app.studio().crypto;
         botStatus.clear();
         for (Bots.Bot b : Bots.ALL) botStatus.put(b.id, b.status(ctx));
         if (app.prices().type(sym) == AssetType.CRYPTO && !sym.equals("BTC-USD")) {
@@ -474,7 +473,7 @@ public final class WorkspaceView extends View {
         Ui.Card bt = Kit.card("Backtest on this chart", Help.q(app, "ws-bot-backtest"));
         if (!b.works(tf)) bt.add(Kit.empty(b.name + " works on " + b.best + " charts. Switch the timeframe above to test it."));
         else {
-            Bots.Backtest r = b.backtest(ctx);
+            Bots.Backtest r = b.backtest(ctx, BOT_BARS);
             JPanel k = new JPanel(new GridLayout(2, 2, 10, 10)); k.setOpaque(false);
             k.add(kpi("Bot return", Kit.signedPct(r.total(), 1), Kit.signColor(r.total()), r.trades().size() + " trades"));
             k.add(kpi("Buy & hold", Kit.signedPct(r.buyHold(), 1), Kit.signColor(r.buyHold()), "same bars"));

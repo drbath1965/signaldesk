@@ -86,8 +86,7 @@ public final class CryptoView extends View {
     private final Map<String, CryptoStrategy> runs = new HashMap<>();
     private CryptoStrategy run(String c) {
         PriceSeries s = data.get(c); if (s == null || s.size() < P().slow + 30) return null;
-        PriceSeries tail = s.size() > 1500 ? s.tail(1500) : s;
-        return CryptoStrategy.run(tail, data.get("BTC-USD"), P());
+        return CryptoStrategy.run(s, data.get("BTC-USD"), P());
     }
     private void redraw() {
         runs.clear();
@@ -181,7 +180,7 @@ public final class CryptoView extends View {
     private JComponent bt(CryptoStrategy r) {
         Theme t = Theme.T; Ui.HBox h = new Ui.HBox(4);
         JLabel a = Ui.mono(Kit.signedPct(r.total, 0), 12.5f, Kit.signColor(r.total));
-        a.setToolTipText(String.format(Locale.US, "Strategy %+.0f%% vs holding %+.0f%% since %s, %d trades", r.total * 100, r.buyHold * 100, r.s.dates().get(r.start), r.trades.size()));
+        a.setToolTipText(String.format(Locale.US, "Strategy %+.0f%% vs holding %+.0f%% since %s, %d trades", r.total * 100, r.buyHold * 100, r.s.dates().get(r.from), r.recent.size()));
         h.add(a); h.add(Ui.text("vs " + Kit.signedPct(r.buyHold, 0), Theme.mono(11.5f), t.muted));
         return h;
     }
@@ -266,12 +265,12 @@ public final class CryptoView extends View {
         Theme t = Theme.T; CryptoStrategy r = runs.get(sel);
         if (r == null) { history.set(new JLabel()); return; }
         Ui.Card k = Kit.card("Backtest: " + sel + " on " + tf().label + " bars", Help.q(app, "crypto-backtest"));
-        k.add(Ui.kpis(new Ui.Kpi("Strategy", Kit.signedPct(r.total, 1), Kit.signColor(r.total), r.trades.size() + " trades, after " + Fmt.pctu(P().fee, 1) + " fees each way"),
+        k.add(Ui.kpis(new Ui.Kpi("Strategy", Kit.signedPct(r.total, 1), Kit.signColor(r.total), r.recent.size() + " trades, after " + Fmt.pctu(P().fee, 1) + " fees each way"),
             new Ui.Kpi("Buy & hold", Kit.signedPct(r.buyHold, 1), Kit.signColor(r.buyHold), "same period"),
             new Ui.Kpi("Win rate", Double.isNaN(r.winRate) ? "—" : Fmt.pctu(r.winRate), "of trades"),
             new Ui.Kpi("Worst drop", Kit.signedPct(r.maxDd, 1), Kit.signColor(r.maxDd), "while in trades"),
             new Ui.Kpi("Time in market", Fmt.pctu(exposure(r)), "of bars")));
-        k.add(Ui.hint(r.s.dates().get(r.start) + " to " + r.s.lastDate() + ". Fills at each signal bar's close. Past results don't predict future ones, and crypto regimes change fast."));
+        k.add(Ui.hint(r.s.dates().get(r.from) + " to " + r.s.lastDate() + ". Fills at each signal bar's close. Past results don't predict future ones, and crypto regimes change fast."));
         Ui.Card h = Kit.card("Signal history", Ui.muted(r.signals.size() + " signals, newest first"));
         if (r.signals.isEmpty()) h.add(Kit.empty("No signals on these bars yet."));
         else {
@@ -292,7 +291,7 @@ public final class CryptoView extends View {
         history.set(v);
     }
     private static CryptoStrategy.Trade tradeFor(CryptoStrategy r, int exitBar) { for (CryptoStrategy.Trade t : r.trades) if (t.out() == exitBar && !t.open()) return t; return null; }
-    private static double exposure(CryptoStrategy r) { int k = 0; for (int i = r.start; i < r.n; i++) if (r.held[i]) k++; return (double) k / Math.max(1, r.n - r.start); }
+    private static double exposure(CryptoStrategy r) { int k = 0; for (int i = r.from; i < r.n; i++) if (r.held[i]) k++; return (double) k / Math.max(1, r.n - r.from); }
 
     // ------------------------------------------------------------------ settings
     private void drawSettings() {

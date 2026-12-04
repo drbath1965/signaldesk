@@ -22,7 +22,7 @@ public final class MainFrame extends JFrame {
     public static final String VERSION = java.util.Optional.ofNullable(MainFrame.class.getPackage().getImplementationVersion()).orElse("dev");
     private static final Map<String, String> SECTIONS = new LinkedHashMap<>();
     static {
-        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks"); SECTIONS.put("crypto", "Crypto");
+        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks"); SECTIONS.put("crypto", "Crypto"); SECTIONS.put("directory", "Directory");
         SECTIONS.put("practice", "Practice"); SECTIONS.put("learn", "Learn"); SECTIONS.put("backlog", "Backlog");
     }
 
@@ -42,6 +42,9 @@ public final class MainFrame extends JFrame {
     private String pendingArg;
     private final PriceService priceService = new PriceService(this);
     private final BotRunner botRunner = new BotRunner(this);
+    private com.signaldesk.store.Listings listings;
+    /** Every US-listed stock, ETF and mutual fund, loaded from the saved copy on first use. */
+    public synchronized com.signaldesk.store.Listings listings() { if (listings == null) listings = new com.signaldesk.store.Listings(com.signaldesk.store.AppPaths.root()); return listings; }
     public BotRunner bots() { return botRunner; }
 
     public MainFrame(Studio studio, StudioStore store, PriceStore prices, String loadNote) {
@@ -98,6 +101,7 @@ public final class MainFrame extends JFrame {
             case "workspace" -> new WorkspaceView(this, arg);
             case "picks" -> new PicksView(this);
             case "crypto" -> new CryptoView(this, arg);
+            case "directory" -> new DirectoryView(this, arg);
             case "practice" -> new PracticeView(this, arg);
             case "learn" -> new LearnView(this, arg);
             case "backlog" -> new BacklogView(this);

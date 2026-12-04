@@ -34,7 +34,8 @@ public final class BotRunner {
         Bots.Bot bot = Bots.find(r.bot);
         if (bot == null || all == null || all.size() < 30) return;
         if (!bot.works(tf)) { r.status = bot.name + " works on " + bot.best + " charts."; return; }
-        PriceSeries s = all.size() > 1500 ? all.tail(1500) : all;
+        // the whole history, so each bar's decision never changes as new bars arrive
+        PriceSeries s = all;
         Bots.Ctx x = new Bots.Ctx(s, tf, app.studio().sig);
         x.market = market; x.cp = app.studio().crypto;
         int idx = tf.intraday() ? x.n - 2 : x.n - 1;   // intraday's newest bar is still forming

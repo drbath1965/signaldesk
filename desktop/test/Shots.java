@@ -45,6 +45,8 @@ public class Shots {
           case "lesson" -> f[0].learn("lesson:risk");
           case "glossary" -> f[0].learn("term:beta");
           case "research-ko" -> f[0].analyze("KO");
+          case "directory" -> { try { f[0].listings().refresh(null); } catch (Exception ex) { ex.printStackTrace(); } f[0].navigate("directory"); }
+          case "directory-q" -> { f[0].navigate("directory"); }
           case "crypto-4h" -> { f[0].studio().crypto.tf = "4H"; f[0].crypto("SOL-USD"); }
           case "workspace" -> { com.signaldesk.ui.views.WorkspaceView.preset("AAPL", "1D"); f[0].navigate("workspace"); }
           case "ws-1h" -> { com.signaldesk.ui.views.WorkspaceView.preset("BTC-USD", "1H"); f[0].navigate("workspace"); }

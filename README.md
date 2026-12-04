@@ -15,6 +15,7 @@ Version 2.0 of the desktop app is about investing and learning only. The househo
 - **Picks**: rank 30 large US stocks, 15 ETFs, 12 mutual funds, 38 dividend payers (30 companies and 8 dividend ETFs), 10 cryptocurrencies or your watchlist. Sort by score, dividend yield, 1-year or 3-month return, volatility or drawdown.
 - **My screens** (on Picks): build and save your own screens. Choose which lists and extra tickers to look in, which kinds to keep (stock, ETF, mutual fund, crypto), and any rules: minimum score, dividend yield, 1-year and 3-month return, maximum volatility and 1-year drop, price above its 200-day average, today's call. Starts from blank or from a template (Dividend income, Strong uptrends, Calm and steady funds), and shows how many symbols pass as you type.
 - **Crypto**: buy and sell signals for the 10 major coins (plus any crypto on your watchlist) from the Crypto Trend strategy, on 1H, 4H or 1D bars. A Bitcoin market filter banner (risk on or off); a signal board with price, 24h, 7-day and 30-day change, the current signal (Buy, Sell, Hold, Wait), when it fired, how many of the four buy conditions hold, the trailing stop and the backtest against holding; and for the selected coin a chart with buy/sell markers, EMA lines, open-trade shading and the trailing stop, a "signal now" card with the condition checklist, the signal history with each trade's result, a backtest after fees, adjustable settings, and a switch to let the Crypto Trend bot trade the coin in the practice portfolio.
+- **Directory**: every US-listed stock, ETF and mutual fund (Nasdaq, NYSE, NYSE American, NYSE Arca, Cboe BZX, IEX and Nasdaq's mutual fund list), downloaded from the official Nasdaq Trader symbol directory and refreshed weekly. Search by symbol or name; filter by exchange and type (stocks, ETFs, mutual funds, or warrants, rights, units and preferreds); see price and score for anything already downloaded; select up to 500 at a time to download prices, add to the watchlist, or rank as a custom screen on Picks.
 - **Practice**: a paper-trading portfolio that starts with $100,000 of pretend money. Buy and sell in dollars or shares (fractions allowed) at the latest close, and compare your results with the S&P 500 over the same period.
 - **Learn**: 14 lessons from "what you own when you buy a stock" to "backtests and their limits", each with a three-question quiz, plus a searchable glossary of 68 terms. Every statistic, score part and chart control has a **?** button that explains it and links to the glossary.
 - **Backlog**: the project's own to-do board.
@@ -64,10 +65,10 @@ Dividend yield is worked out from the price history: Yahoo's adjusted close step
 Signal Desk is a desktop app only. The project backlog is tracked on a separate live page in claude.ai.
 
 ### Run
-Double-click `SignalDesk-2.3.0.jar` (the number is the version), or:
+Double-click `SignalDesk-2.4.0.jar` (the number is the version), or:
 
 ```sh
-java -jar SignalDesk-2.3.0.jar
+java -jar SignalDesk-2.4.0.jar
 ```
 
 Requires Java 17 or newer. There are no other dependencies. Opening a version 1 data file keeps a copy as `backups/studio-v1-<date>.json` and turns its investment symbols into your watchlist.
@@ -91,7 +92,7 @@ desktop/src/com/signaldesk/
   ui/               Swing window, theme (light and dark), widgets, charts, background price service
   ui/views/         one class per section
 desktop/res/        bundled fonts (licenses included) and learning content
-desktop/test/       BotTest (timeframes, every bot, structure, the Crypto Trend strategy, a bot trading the practice portfolio), Roundtrip (save, reload, version 1 migration), Shots (renders each section),
+desktop/test/       ListingsTest (symbol directory download, parsing and classification), BotTest (timeframes, every bot, structure, the Crypto Trend strategy, a bot trading the practice portfolio), Roundtrip (save, reload, version 1 migration), Shots (renders each section),
                     AutoPrices + mock/yahoo_mock.py (end-to-end downloads against a local stand-in server),
                     HistoryTest (full download, saved file, incremental merge, re-download after a dividend),
                     ChartShots (renders the chart types)

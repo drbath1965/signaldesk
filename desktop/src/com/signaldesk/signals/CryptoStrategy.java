@@ -28,6 +28,11 @@ public final class CryptoStrategy {
     public final List<Check> checks = new ArrayList<>();
     public final boolean hasMarket;
     public final double total, buyHold, winRate, maxDd; public final int start;
+    /** Backtest figures cover the bars from here on: the most recent 1,500 at most. */
+    public static final int REPORT_BARS = 1500;
+    public final int from;
+    /** Trades that opened inside the reported window. */
+    public final List<Trade> recent = new ArrayList<>();
 
     private CryptoStrategy(PriceSeries s, PriceSeries btc, CryptoParams p) {
         this.s = s; this.p = p; n = s.size(); c = s.close();
@@ -66,13 +71,15 @@ public final class CryptoStrategy {
         }
         if (in) trades.add(new Trade(ei, n - 1, c[ei], c[n - 1], true));
 
-        // results
+        // results over the reported window; holdings above come from the whole history
+        from = Math.max(start, n - REPORT_BARS);
+        for (Trade t : trades) if (t.in() >= from) recent.add(t);
         double eq = 1, peak = 1, dd = 0; int wins = 0;
-        for (Trade t : trades) {
+        for (Trade t : recent) {
             for (int i = t.in(); i <= t.out(); i++) { double v = eq * c[i] / c[t.in()]; peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); }
             double r = t.ret(p.fee); eq *= 1 + r; peak = Math.max(peak, eq); if (r > 0) wins++;
         }
-        total = eq - 1; buyHold = c[n - 1] / c[start] - 1; winRate = trades.isEmpty() ? Double.NaN : (double) wins / trades.size(); maxDd = dd;
+        total = eq - 1; buyHold = c[n - 1] / c[from] - 1; winRate = recent.isEmpty() ? Double.NaN : (double) wins / recent.size(); maxDd = dd;
 
         // today's call and the checklist behind it
         int L = n - 1;

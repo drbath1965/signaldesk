@@ -44,19 +44,25 @@ public class BotTest {
     boolean sameDay = true; for (Bots.Trade t : orb.trades()) if (!xo.s.dates().get(t.in()).substring(0, 10).equals(xo.s.dates().get(t.out()).substring(0, 10))) sameDay = false;
     check(!orb.trades().isEmpty() && sameDay, "Opening Range trades open and close within the same session (" + orb.trades().size() + " trades)");
 
+    // a bot's holdings for a bar don't change when later bars arrive
+    Bots.Ctx full = new Bots.Ctx(daily, Timeframe.D1, p), part = new Bots.Ctx(head(daily, daily.size() - 40), Timeframe.D1, p);
+    boolean stable = true;
+    for (Bots.Bot bot : Bots.ALL) { if (!bot.works(Timeframe.D1) || bot.id.equals("crypto")) continue; boolean[] a1 = bot.positions(full), a2 = bot.positions(part); for (int i = 0; i < a2.length; i++) if (a1[i] != a2[i]) { stable = false; System.out.println("  unstable: " + bot.id + " at " + i); break; } }
+    check(stable, "every bot's past decisions stay the same as new bars arrive");
+
     // Crypto Trend strategy
     PriceSeries btc = PriceDownloader.download("BTC-USD", null).series(), eth = PriceDownloader.download("ETH-USD", null).series();
     com.signaldesk.model.CryptoParams cp = new com.signaldesk.model.CryptoParams();
-    CryptoStrategy cs = CryptoStrategy.run(eth.tail(1500), btc, cp);
+    CryptoStrategy cs = CryptoStrategy.run(eth, btc, cp);
     boolean alt = true; for (int i = 0; i < cs.signals.size(); i++) if (cs.signals.get(i).buy() != (i % 2 == 0)) alt = false;
     check(!cs.signals.isEmpty() && alt, "crypto signals alternate buy, sell, buy… (" + cs.signals.size() + " signals)");
     boolean ratchet = true; for (int i = 1; i < cs.n; i++) if (cs.held[i] && cs.held[i - 1] && !Double.isNaN(cs.stop[i - 1]) && cs.stop[i] < cs.stop[i - 1] - 1e-9) ratchet = false;
     check(ratchet, "the trailing stop is never lowered during a trade");
     boolean filt = true; for (CryptoStrategy.Signal x : cs.signals) if (x.buy() && !cs.regime[x.i()]) filt = false;
     check(cs.hasMarket && filt, "no ETH buys while Bitcoin is below its 50 EMA");
-    cp.btcFilter = false; CryptoStrategy free = CryptoStrategy.run(eth.tail(1500), btc, cp); cp.btcFilter = true;
+    cp.btcFilter = false; CryptoStrategy free = CryptoStrategy.run(eth, btc, cp); cp.btcFilter = true;
     check(free.signals.size() >= cs.signals.size(), "turning the market filter off allows at least as many signals (" + free.signals.size() + " vs " + cs.signals.size() + ")");
-    Bots.Ctx cx = new Bots.Ctx(eth.tail(1500), Timeframe.D1, p); cx.market = btc; cx.cp = cp;
+    Bots.Ctx cx = new Bots.Ctx(eth, Timeframe.D1, p); cx.market = btc; cx.cp = cp;
     check(Arrays.equals(Bots.find("crypto").positions(cx), cs.held), "the Crypto Trend bot holds exactly when the Crypto page's strategy does");
     System.out.println("  ETH 1D: call " + cs.call + " — " + cs.why + String.format(Locale.US, " | strategy %+.0f%% vs hold %+.0f%%, %d trades", cs.total * 100, cs.buyHold * 100, cs.trades.size()));
 
@@ -67,12 +73,13 @@ public class BotTest {
     System.setProperty("signaldesk.offline", "true");
     SwingUtilities.invokeAndWait(() -> f[0] = new MainFrame(s, store, prices, null));
     Bots.Bot trend = Bots.find("trend");
-    int n = daily.size(); PriceSeries tail = daily.tail(1500); int off = n - 1500;
-    boolean[] pos = trend.positions(new Bots.Ctx(tail, Timeframe.D1, p));
+    int n = daily.size(); PriceSeries tail = daily; int off = 0;
+    boolean[] pos = trend.positions(new Bots.Ctx(daily, Timeframe.D1, p));
     int in = -1, out = -1;
-    for (int i = 300; i < pos.length - 1; i++) if (pos[i] && !pos[i - 1]) { in = i; break; }
+    for (int i = n - 1500; i < pos.length - 1; i++) if (pos[i] && !pos[i - 1]) { in = i; break; }
     for (int i = in + 1; in > 0 && i < pos.length; i++) if (!pos[i]) { out = i; break; }
     check(in > 0 && out > in, "found a Trend Rider buy and sell in the daily history");
+    System.out.println("  entry " + tail.dates().get(in) + " = " + daily.dates().get(in + off) + " at " + tail.close()[in]);
     BotRun r = new BotRun(); r.bot = "trend"; r.symbol = "AAPL"; r.tf = "1D"; r.dollars = 5000; s.botRuns.add(r);
     final int I = in + off, O = out + off;
     SwingUtilities.invokeAndWait(() -> {

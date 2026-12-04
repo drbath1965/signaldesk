@@ -101,11 +101,67 @@ def intraday(sym, q):
     return {"chart": {"result": [{"meta": {"currency": "USD", "symbol": sym, "exchangeName": "NMS", "fullExchangeName": "NasdaqGS", "gmtoffset": off,
         "dataGranularity": iv, "instrumentType": kind(sym), "longName": name, "shortName": name[:20], "regularMarketPrice": out[-1][4] if out else 0},
         "timestamp": [x[0] for x in out], "indicators": {"quote": [q0]}}], "error": None}}
+NASDAQ_LISTED = """Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares
+AAPL|Apple Inc. - Common Stock|Q|N|N|100|N|N
+MSFT|Microsoft Corporation - Common Stock|Q|N|N|100|N|N
+NVDA|NVIDIA Corporation - Common Stock|Q|N|N|100|N|N
+AMZN|Amazon.com, Inc. - Common Stock|Q|N|N|100|N|N
+GOOGL|Alphabet Inc. - Class A Common Stock|Q|N|N|100|N|N
+META|Meta Platforms, Inc. - Class A Common Stock|Q|N|N|100|N|N
+COST|Costco Wholesale Corporation - Common Stock|Q|N|N|100|N|N
+NFLX|Netflix, Inc. - Common Stock|Q|N|N|100|N|N
+ADBE|Adobe Inc. - Common Stock|Q|N|N|100|N|N
+INTC|Intel Corporation - Common Stock|Q|N|N|100|N|N
+CSCO|Cisco Systems, Inc. - Common Stock|Q|N|N|100|N|N
+SOFI|SoFi Technologies, Inc. - Common Stock|Q|N|N|100|N|N
+PLUG|Plug Power, Inc. - Common Stock|S|N|N|100|N|N
+QQQ|Invesco QQQ Trust, Series 1|G|N|N|100|Y|N
+VXUS|Vanguard Total International Stock ETF|G|N|N|100|Y|N
+BND|Vanguard Total Bond Market ETF|G|N|N|100|Y|N
+ABCDW|ABCD Acquisition Corp. - Warrant|S|N|N|100|N|N
+ABCDU|ABCD Acquisition Corp. - Unit|S|N|N|100|N|N
+ZXZZT|NASDAQ TEST STOCK|G|Y|N|100|N|N
+File Creation Time: 1203202618:00|||||||
+"""
+OTHER_LISTED = """ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol
+BRK.B|Berkshire Hathaway Inc. Class B Common Stock|N|BRK.B|N|100|N|BRK=B
+JPM|JP Morgan Chase & Co. Common Stock|N|JPM|N|100|N|JPM
+KO|Coca-Cola Company (The) Common Stock|N|KO|N|100|N|KO
+XOM|Exxon Mobil Corporation Common Stock|N|XOM|N|100|N|XOM
+F|Ford Motor Company Common Stock|N|F|N|100|N|F
+T|AT&T Inc.|N|T|N|100|N|T
+PFE|Pfizer, Inc. Common Stock|N|PFE|N|100|N|PFE
+BAC|Bank of America Corporation Common Stock|N|BAC|N|100|N|BAC
+BAC$K|Bank of America Corporation Depositary shares each representing 1/1,000th of a share of 6.45% Preferred Stock|N|BACpK|N|100|N|BAC-K
+SPY|SPDR S&P 500 ETF Trust|P|SPY|Y|100|N|SPY
+VOO|Vanguard S&P 500 ETF|P|VOO|Y|100|N|VOO
+SCHD|Schwab U.S. Dividend Equity ETF|P|SCHD|Y|100|N|SCHD
+GLD|SPDR Gold Trust, SPDR Gold Shares|P|GLD|Y|100|N|GLD
+UEC|Uranium Energy Corp. Common Stock|A|UEC|N|100|N|UEC
+XYZ.WS|XYZ Holdings Warrants|N|XYZ.WS|N|100|N|XYZ=
+CBOE1|Cboe Test Security|Z|CBOE1|N|100|Y|CBOE1
+File Creation Time: 1203202618:00||||||||
+"""
+FUNDS = """Fund Symbol|Fund Name|Fund Family Name|Type|Category|Pricing Agent
+VFIAX|Vanguard 500 Index Fund;Admiral|Vanguard|MF|O|Vanguard
+VTSAX|Vanguard Total Stock Market Index Fund;Admiral|Vanguard|MF|O|Vanguard
+FXAIX|Fidelity 500 Index Fund|Fidelity Investments|MF|O|Fidelity
+AGTHX|American Funds The Growth Fund of America;A|American Funds|MF|O|Capital Group
+DODGX|Dodge & Cox Stock Fund;I|Dodge & Cox|MF|O|Dodge & Cox
+VMFXX|Vanguard Federal Money Market Fund|Vanguard|$$|O|Vanguard
+ANNUX|Example Annuity Separate Account|Example Life|AN|O|Example
+File Creation Time: 1203202618:00|||||
+"""
+LISTS = {"nasdaqlisted.txt": NASDAQ_LISTED, "otherlisted.txt": OTHER_LISTED, "mfundslist.txt": FUNDS}
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         u = urlparse(self.path); LOG.append(u.path); ua = self.headers.get("User-Agent", "")
         if not ua.startswith("Mozilla"): return self.send(403, {"error": "bad agent"})
+        if u.path.startswith("/dynamic/SymDir/"):
+            body = LISTS.get(u.path.split("/")[-1])
+            if body is None: return self.send(404, {"error": "no such file"})
+            b = body.encode(); self.send_response(200); self.send_header("Content-Type", "text/plain"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b); return
         if u.path.startswith("/v8/finance/chart/"):
             sym = unquote(u.path.split("/")[-1])
             if sym in ("ZZZZ", "NOPE"): return self.send(404, {"chart": {"result": None, "error": {"code": "Not Found", "description": "No data found, symbol may be delisted"}}})
