@@ -61,6 +61,8 @@ Dividend yield is worked out from the price history: Yahoo's adjusted close step
 
 ## Desktop app
 
+Signal Desk is a desktop app only. The project backlog is tracked on a separate live page in claude.ai.
+
 ### Run
 Double-click `SignalDesk-2.3.0.jar` (the number is the version), or:
 
@@ -99,9 +101,6 @@ desktop/test/       BotTest (timeframes, every bot, structure, the Crypto Trend 
 Type a ticker (MSFT, VOO, VFIAX, BTC-USD) or a name (Microsoft, Bitcoin) on the Research page and pick a match. The symbol's entire daily history (open, high, low, close, adjusted close and volume) downloads from Yahoo Finance's public chart service and is saved as `SignalDesk/prices/<SYMBOL>.csv` in the standard `Date,Open,High,Low,Close,Adj Close,Volume` layout, which opens in Excel. After the first download only the last month is fetched and merged in. If those days no longer match what's saved (a split or dividend changed past adjusted prices), the full history is downloaded again. While Research is open prices refresh every 5 minutes; the indexes, your watchlist and practice positions update when the app opens. Crypto trades every day, so its returns and volatility are annualized over 365 days rather than about 252. No account or API key is needed. If the service can't be reached, the last saved prices are shown. Yahoo's service is free but unofficial, so it can change without notice.
 
 Charts show adjusted prices, so candles, the close line and every indicator stay on one consistent scale across splits and dividends. Chart type, range and indicators are remembered in `SignalDesk/settings.json`.
-
-## Web version (legacy)
-`web/index.html` is the version 1 finance studio published as a claude.ai artifact. It still has the household budget sections and hasn't been updated for 2.0; bringing it in line is on the backlog.
 
 ## Not financial advice
 Signal Desk is an education and screening tool. Scores rank past price behavior, backtests describe the past, and nothing here is a recommendation to buy or sell. Consider your own goals, and a qualified professional, before investing real money.
