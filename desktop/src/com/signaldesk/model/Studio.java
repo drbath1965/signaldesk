@@ -20,12 +20,16 @@ public final class Studio {
     public final List<Screen> screens = new ArrayList<>();
     /** Bots switched on to trade the practice portfolio. */
     public final List<BotRun> botRuns = new ArrayList<>();
+    /** Alerts you've set, and the ones that went off (newest first). */
+    public final List<Alert> alerts = new ArrayList<>();
+    public final List<Notice> notices = new ArrayList<>();
     /** Settings for the Crypto page's strategy. */
     public CryptoParams crypto = new CryptoParams();
     public String theme = "light";
     /** True when loaded from a version 1 file that still held budget, bills and other removed sections. */
     public transient boolean fromV1;
 
+    public int unread() { int k = 0; for (Notice n : notices) if (!n.read) k++; return k; }
     public boolean lessonDone(String id) { return lessons.getOrDefault(id, 0.0) >= 2.0 / 3 - 1e-9; }
 
     public static Studio from(Map<String, Object> root) {
@@ -38,6 +42,8 @@ public final class Studio {
         for (Object o : Json.arr(m, "backlog")) s.backlog.add(BacklogItem.from(Json.obj(o)));
         for (Object o : Json.arr(m, "screens")) s.screens.add(Screen.from(Json.obj(o)));
         for (Object o : Json.arr(m, "botRuns")) s.botRuns.add(BotRun.from(Json.obj(o)));
+        for (Object o : Json.arr(m, "alerts")) s.alerts.add(Alert.from(Json.obj(o)));
+        for (Object o : Json.arr(m, "notices")) if (s.notices.size() < Notice.KEEP) s.notices.add(Notice.from(Json.obj(o)));
         if (m.get("crypto") != null) s.crypto = CryptoParams.from(Json.obj(m, "crypto"));
         String th = Json.str(Json.obj(m, "ui"), "theme", "light");
         s.theme = th.equals("dark") || th.equals("terminal") ? th : "light";
@@ -63,6 +69,8 @@ public final class Studio {
         List<Object> b = new ArrayList<>(); for (BacklogItem x : backlog) b.add(x.toJson()); m.put("backlog", b);
         List<Object> sc = new ArrayList<>(); for (Screen x : screens) sc.add(x.toJson()); m.put("screens", sc);
         List<Object> br = new ArrayList<>(); for (BotRun x : botRuns) br.add(x.toJson()); m.put("botRuns", br);
+        List<Object> al = new ArrayList<>(); for (Alert x : alerts) al.add(x.toJson()); m.put("alerts", al);
+        List<Object> nt = new ArrayList<>(); for (Notice x : notices) nt.add(x.toJson()); m.put("notices", nt);
         m.put("crypto", crypto.toJson());
         Map<String, Object> ui = new LinkedHashMap<>(); ui.put("theme", theme); m.put("ui", ui);
         return m;

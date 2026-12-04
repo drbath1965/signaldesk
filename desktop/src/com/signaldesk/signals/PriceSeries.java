@@ -33,6 +33,12 @@ public record PriceSeries(String symbol, List<String> dates, double[] close, dou
         return new PriceSeries(symbol, dates.subList(a, size()), Arrays.copyOfRange(close, a, size()),
             cut(open, a), cut(high, a), cut(low, a), cut(rawClose, a), cut(volume, a));
     }
+    /** The first n bars: the series as it stood back then. */
+    public PriceSeries head(int n) {
+        if (n >= size()) return this;
+        return new PriceSeries(symbol, dates.subList(0, n), Arrays.copyOf(close, n), first(open, n), first(high, n), first(low, n), first(rawClose, n), first(volume, n));
+    }
+    private double[] first(double[] x, int n) { return x == null ? null : Arrays.copyOf(x, n); }
     private double[] cut(double[] x, int a) { return x == null ? null : Arrays.copyOfRange(x, a, x.length); }
     public PriceSeries withSymbol(String s) { return new PriceSeries(s, dates, close, open, high, low, rawClose, volume); }
 }

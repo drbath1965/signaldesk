@@ -169,6 +169,7 @@ public final class ResearchView extends View {
             acts.add(on ? Ui.small("✓ On watchlist", () -> { s().watchlist.remove(sym); app.changed(); show(data); app.toast("Removed " + sym + " from the watchlist", null); })
                         : Ui.small("+ Add to watchlist", () -> { s().watchlist.add(sym); app.changed(); show(data); app.toast("Added " + sym + " to the watchlist", null); }));
             acts.add(Ui.small("Practice trade", () -> app.trade(sym)));
+            acts.add(Ui.small("Set alert", () -> app.alerts("new:" + sym)));
             h.add(acts, false);
         }
         header.set(h);

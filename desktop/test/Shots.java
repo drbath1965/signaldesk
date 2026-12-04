@@ -35,6 +35,19 @@ public class Shots {
       Set<String> more = new LinkedHashSet<>(Universe.find("dow").symbols()); for (MarketSnapshot.Row r : ms.all()) more.add(r.symbol());
       for (String c : more) if (prices.get(c) == null) { try { PriceDownloader.Result r = PriceDownloader.download(c, null); prices.put(r.series(), r.name(), r.fetched(), r.type()); } catch (Exception ex) { System.out.println("skip " + c); } }
     }
+    if (a.length > 2 && a[2].contains("alerts")) {   // a few alerts and notifications to show
+      com.signaldesk.model.Alert p1 = com.signaldesk.model.Alert.price("AAPL", 250, 230); p1.seen.put("last", "231.40");
+      com.signaldesk.model.Alert p2 = com.signaldesk.model.Alert.price("VOO", 480, 500); p2.on = false; p2.fired = 1; p2.lastFired = java.time.LocalDate.now() + " 10:42:00";
+      com.signaldesk.model.Alert c1 = com.signaldesk.model.Alert.call("MSFT"); c1.seen.put("call", "HOLD"); c1.fired = 2; c1.lastFired = java.time.LocalDate.now().minusDays(1) + " 15:05:00";
+      com.signaldesk.model.Alert k1 = com.signaldesk.model.Alert.crypto("*", "4H");
+      com.signaldesk.model.Alert b1 = com.signaldesk.model.Alert.bot("SPY", "trend", "1H"); b1.seen.put("state", "WATCHING");
+      s.alerts.addAll(java.util.List.of(p1, c1, k1, b1, p2));
+      String[][] ns = {{"VOO fell to $480.00", "Vanguard S&P 500 ETF is at $479.62, at or below your alert level of $480.00. This alert is now off.", "down", "10:42"},
+        {"ETH-USD: Crypto Trend buy signal (4H)", "Buy at $3,412.80 on the 2026-12-04 08:00 bar. EMA 21 crossed above EMA 50.", "up", "08:01"},
+        {"MSFT: call changed to Hold", "Was Buy. Uptrend in place but no fresh entry.", "", "y15:05"}};
+      for (String[] x : ns) { com.signaldesk.model.Notice nt = new com.signaldesk.model.Notice(); nt.title = x[0]; nt.text = x[1]; nt.tone = x[2];
+        nt.time = (x[3].startsWith("y") ? java.time.LocalDate.now().minusDays(1) + " " + x[3].substring(1) : java.time.LocalDate.now() + " " + x[3]) + ":00"; nt.read = x[3].startsWith("y"); s.notices.add(nt); }
+    }
     s.lessons.put("stocks", 1.0); s.lessons.put("funds", 2 / 3.0); s.lessons.put("crypto", 1 / 3.0);
     s.screens.add(Screen.templates().get(0));
     System.setProperty("signaldesk.offline", "true");
@@ -71,6 +84,8 @@ public class Shots {
               SwingUtilities.invokeLater(() -> { for (Component c : allButtons(f[0].getContentPane())) if (c instanceof AbstractButton b && b.getText().equals("Edit rules")) { b.doClick(); break; } }); }
           case "learn" -> f[0].learn("lesson:none");
           case "strategies" -> f[0].strategies("magic:run");
+          case "alerts" -> f[0].alerts(null);
+          case "alerts-new" -> f[0].alerts("new:ETH-USD:BOT:4H:crypto");
           case "strat-mom" -> f[0].strategies("momentum:run");
           case "strat-dogs" -> f[0].strategies("dogs:run");
           case "research-f" -> { try { f[0].fundamentals().refresh(null); } catch (Exception ex) { ex.printStackTrace(); } f[0].analyze("F"); }

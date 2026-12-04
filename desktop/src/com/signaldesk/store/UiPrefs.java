@@ -16,6 +16,7 @@ public final class UiPrefs {
         return m;
     }
     public static synchronized String get(String k, String def) { return Json.str(map(), k, def); }
+    public static synchronized boolean getBool(String k, boolean def) { return Json.bool(map(), k, def); }
     public static synchronized int getInt(String k, int def) { return (int) Json.num(map(), k, def); }
     public static synchronized Set<String> getSet(String k, Set<String> def) {
         if (!map().containsKey(k)) return new LinkedHashSet<>(def);

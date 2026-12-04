@@ -1097,6 +1097,10 @@
    "def": "Average directional index: trend strength from 0 to 100, whichever way the trend points. Above about 25 is trending; below 20 is ranging."
   },
   {
+   "term": "Alert",
+   "def": "A notice you ask for in advance: when a price reaches a level, a signal changes or a bot sets up. Many traders use price alerts instead of watching screens all day."
+  },
+  {
    "term": "Annualized return (CAGR)",
    "def": "The steady yearly growth rate that would turn the starting value into the ending value over the same period. Short for compound annual growth rate."
   },
@@ -1422,6 +1426,11 @@
   }
  ],
  "explain": {
+  "alerts": {
+   "title": "Alerts",
+   "body": "Four kinds: a price level (fires once, then switches off), a change in today's call on Research, a new Crypto Trend buy or sell on a finished bar, and a Workspace bot turning Ready (buy) or Exit (sell). Signal Desk checks switched-on alerts about once a minute on any page while it's open, even minimized, and tells you with a desktop notification (where the computer allows it), a sound, a message in the window and an entry in the Alerts inbox. The first check of a new alert only records where things stand, so you're told about changes from then on. Nothing is traded; alerts only tell you.",
+   "term": "Alert"
+  },
   "strategies": {
    "title": "Stock-picking strategies",
    "body": "Each strategy is a published, widely studied rule set. Picks are worked out from the prices saved on this computer and, for value, quality, the Magic Formula, the F-score and CAN SLIM, the latest annual financials companies filed with the SEC. Largest 100 and 300 come from today's market data, ranked by market value. Price-based strategies get a 10-year backtest against the same universe held in equal amounts; it uses today's stocks, so it's flattered by survivorship bias. None of this is advice.",

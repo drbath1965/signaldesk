@@ -12,6 +12,11 @@ public final class Icons {
         g.setColor(c); g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         switch (key) {
             case "markets" -> { path(g, 3, 17, 8, 12, 12, 15, 20, 7); path(g, 15, 7, 20, 7, 20, 12); path(g, 3, 21, 21, 21); }
+            case "alerts" -> {   // bell
+                java.awt.geom.Path2D.Double b = new java.awt.geom.Path2D.Double();
+                b.moveTo(6, 17); b.lineTo(6, 11); b.curveTo(6, 7.5, 8.5, 5, 12, 5); b.curveTo(15.5, 5, 18, 7.5, 18, 11); b.lineTo(18, 17); g.draw(b);
+                path(g, 4, 17, 20, 17); path(g, 12, 3, 12, 5); g.draw(new java.awt.geom.Arc2D.Double(9.5, 17.5, 5, 4, 180, 180, java.awt.geom.Arc2D.OPEN));
+            }
             case "strategies" -> { g.draw(new Ellipse2D.Double(3, 3, 18, 18)); g.draw(new Ellipse2D.Double(7.5, 7.5, 9, 9)); path(g, 12, 12, 19.5, 4.5); path(g, 16.5, 4.5, 19.5, 4.5, 19.5, 7.5); }
             case "directory" -> { g.draw(new RoundRectangle2D.Double(4, 3, 16, 18, 2.5, 2.5)); path(g, 8, 8, 16, 8); path(g, 8, 12, 16, 12); path(g, 8, 16, 13, 16); }
             case "crypto" -> { g.draw(new Ellipse2D.Double(3, 3, 18, 18)); path(g, 10, 7, 10, 17); path(g, 13, 7, 13, 17); path(g, 9, 8, 14.5, 8, 15.5, 10, 14.5, 12, 9, 12); path(g, 14.5, 12, 16, 14, 14.5, 16, 9, 16); }

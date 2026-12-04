@@ -22,7 +22,7 @@ public final class MainFrame extends JFrame {
     public static final String VERSION = java.util.Optional.ofNullable(MainFrame.class.getPackage().getImplementationVersion()).orElse("dev");
     private static final Map<String, String> SECTIONS = new LinkedHashMap<>();
     static {
-        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks"); SECTIONS.put("strategies", "Strategies"); SECTIONS.put("crypto", "Crypto"); SECTIONS.put("directory", "Directory");
+        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks"); SECTIONS.put("strategies", "Strategies"); SECTIONS.put("crypto", "Crypto"); SECTIONS.put("alerts", "Alerts"); SECTIONS.put("directory", "Directory");
         SECTIONS.put("practice", "Practice"); SECTIONS.put("learn", "Learn"); SECTIONS.put("backlog", "Backlog");
     }
 
@@ -52,13 +52,27 @@ public final class MainFrame extends JFrame {
     public synchronized com.signaldesk.store.MarketSnapshot market() { if (market == null) market = new com.signaldesk.store.MarketSnapshot(com.signaldesk.store.AppPaths.root()); return market; }
     public synchronized com.signaldesk.store.Listings listings() { if (listings == null) listings = new com.signaldesk.store.Listings(com.signaldesk.store.AppPaths.root()); return listings; }
     public BotRunner bots() { return botRunner; }
+    private final AlertRunner alertRunner = new AlertRunner(this);
+    public AlertRunner alertRunner() { return alertRunner; }
+    /** Schedules a save without redrawing the page (for background bookkeeping). */
+    public void saveSoon() { saveTimer.restart(); }
+    /** An alert went off or notices were read: update the sidebar count, the window title and the Alerts page. */
+    public void noticesChanged() {
+        int n = studio.unread();
+        setTitle((n > 0 ? "(" + n + ") " : "") + "Signal Desk " + VERSION);
+        sidebar.repaint();
+        saveState = "Saving…"; updateSaveLabel(); saveTimer.restart();
+        if (section.equals("alerts") && current != null) current.refresh();
+    }
+    /** Open Alerts; "new:SYM" or "new:SYM:kind:tf" starts a new alert for a symbol. */
+    public void alerts(String arg) { pendingArg = arg; navigate("alerts"); }
 
     public MainFrame(Studio studio, StudioStore store, PriceStore prices, String loadNote) {
         super("Signal Desk " + VERSION);
         this.studio = studio; this.store = store; this.prices = prices;
         setIconImages(List.of(icon(16), icon(32), icon(64), icon(128)));
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { saveNow(); dispose(); System.exit(0); } });
+        addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { saveNow(); alertRunner.stop(); dispose(); System.exit(0); } });
         saveTimer = new Timer(600, e -> saveNow()); saveTimer.setRepeats(false);
         scroll.setBorder(null); scroll.getVerticalScrollBar().setUnitIncrement(24);
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -73,6 +87,8 @@ public final class MainFrame extends JFrame {
         if (loadNote != null) SwingUtilities.invokeLater(() -> toast(loadNote, null));
         if (!Boolean.getBoolean("signaldesk.offline")) SwingUtilities.invokeLater(() -> priceService.refreshEveryday(false, null));
         botRunner.start();
+        alertRunner.start();
+        noticesChanged();
     }
 
     // ------------------------------------------------------------------ public API for views
@@ -110,6 +126,7 @@ public final class MainFrame extends JFrame {
             case "picks" -> new PicksView(this);
             case "strategies" -> new StrategiesView(this, arg);
             case "crypto" -> new CryptoView(this, arg);
+            case "alerts" -> new AlertsView(this, arg);
             case "directory" -> new DirectoryView(this, arg);
             case "practice" -> new PracticeView(this, arg);
             case "learn" -> new LearnView(this, arg);
@@ -248,7 +265,13 @@ public final class MainFrame extends JFrame {
                 Icons.paint(g2, key, 12, (getHeight() - 18) / 2, 18, fg);
                 g2.setFont(Theme.medium(14f)); g2.setColor(fg); FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(getText(), 40, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
-                if (n <= 9) { g2.setFont(Theme.mono(10.5f)); g2.setColor(Theme.alpha(fg, .55)); String s = "Ctrl " + n; FontMetrics f2 = g2.getFontMetrics();
+                int unread = key.equals("alerts") ? studio.unread() : 0;
+                if (unread > 0 && !hov) {   // count of alerts that went off and haven't been seen
+                    g2.setFont(Theme.semibold(11f)); FontMetrics f2 = g2.getFontMetrics(); String s = unread > 99 ? "99+" : String.valueOf(unread);
+                    int w = Math.max(20, f2.stringWidth(s) + 12), h = 18, x = getWidth() - w - 10, y = (getHeight() - h) / 2;
+                    g2.setColor(t.sell); g2.fillRoundRect(x, y, w, h, h, h);
+                    g2.setColor(Color.WHITE); g2.drawString(s, x + (w - f2.stringWidth(s)) / 2, y + (h - f2.getHeight()) / 2 + f2.getAscent());
+                } else if (n <= 9) { g2.setFont(Theme.mono(10.5f)); g2.setColor(Theme.alpha(fg, .55)); String s = "Ctrl " + n; FontMetrics f2 = g2.getFontMetrics();
                     if (hov || on) g2.drawString(s, getWidth() - f2.stringWidth(s) - 10, (getHeight() - f2.getHeight()) / 2 + f2.getAscent()); }
                 g2.dispose();
             }

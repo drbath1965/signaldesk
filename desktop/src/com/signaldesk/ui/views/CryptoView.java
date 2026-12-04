@@ -32,6 +32,15 @@ public final class CryptoView extends View {
     private CryptoParams P() { return s().crypto; }
     private Timeframe tf() { return Timeframe.of(P().tf); }
 
+    private void addAlert(String sym) {
+        com.signaldesk.model.Alert a = null;
+        for (com.signaldesk.model.Alert x : s().alerts) if (x.kind == com.signaldesk.model.Alert.Kind.CRYPTO && x.symbol.equals(sym) && x.tf.equals(tf().label)) a = x;
+        if (a == null) { a = com.signaldesk.model.Alert.crypto(sym, tf().label); a.created = java.time.LocalDate.now().toString(); s().alerts.add(0, a); }
+        a.on = true; a.seen.clear();
+        app.alertRunner().check(a, app::saveSoon);
+        app.changed(); drawDetail();
+        app.toast(sym.equals(com.signaldesk.model.Alert.ALL_COINS) ? "You'll be told about new Crypto Trend signals on every coin (" + tf().label + ")." : "You'll be told about new " + sym + " signals (" + tf().label + ").", null);
+    }
     private List<String> coins() {
         LinkedHashSet<String> l = new LinkedHashSet<>(Universe.find("crypto").symbols());
         for (String w : s().watchlist) if (app.prices().type(w) == AssetType.CRYPTO || w.endsWith("-USD")) l.add(w);
@@ -252,6 +261,24 @@ public final class CryptoView extends View {
             au.add(Ui.hint("Buys on the next fresh buy signal and sells on the sell signal, once per finished bar, while Signal Desk is open. Practice money only."));
         }
         sc.add(au);
+        // notifications
+        com.signaldesk.model.Alert mine = null, every = null;
+        for (com.signaldesk.model.Alert a : s().alerts) if (a.on && a.kind == com.signaldesk.model.Alert.Kind.CRYPTO && a.tf.equals(tf().label)) {
+            if (a.symbol.equals(sel)) mine = a; else if (a.symbol.equals(com.signaldesk.model.Alert.ALL_COINS)) every = a; }
+        Ui.VBox nt = new Ui.VBox(6);
+        nt.add(Help.label(app, Ui.caps("Notify me"), "alerts"), false);
+        if (mine != null || every != null) {
+            com.signaldesk.model.Alert m = mine != null ? mine : every;
+            nt.add(Ui.para("You'll get a notice when Crypto Trend gives a new buy or sell on " + (mine != null ? sel : "any coin") + " on " + tf().label + " bars.", Theme.body(12.5f), t.ink));
+            nt.add(Ui.small("Stop notifying", () -> { m.on = false; app.changed(); drawDetail(); }), false);
+        } else {
+            Ui.HBox nr = new Ui.HBox(8);
+            nr.add(Ui.small("Notify me on " + sel + " signals", () -> addAlert(sel)));
+            nr.add(Ui.small("On every coin", () -> addAlert(com.signaldesk.model.Alert.ALL_COINS)));
+            nt.add(nr, false);
+            nt.add(Ui.hint("A desktop notification when a finished " + tf().label + " bar brings a new signal, on any page, while Signal Desk is open."));
+        }
+        sc.add(nt);
 
         JPanel row = new JPanel(new BorderLayout(14, 0)); row.setOpaque(false);
         row.add(cc, BorderLayout.CENTER);

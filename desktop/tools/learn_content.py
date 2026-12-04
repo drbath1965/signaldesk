@@ -198,6 +198,7 @@ L("workspace", "Using Signal Desk", "Timeframes, structure and bots", 6,
 ]
 
 GLOSSARY = [
+ ("Alert", "A notice you ask for in advance: when a price reaches a level, a signal changes or a bot sets up. Many traders use price alerts instead of watching screens all day."),
  ("Factor investing", "Picking stocks by traits that research found went with higher returns over long periods, such as value, momentum, quality, low volatility and small size."),
  ("Value investing", "Buying companies whose share price looks low compared with their earnings, assets or cash flow, expecting the gap to close."),
  ("P/E ratio", "Price-to-earnings: share price divided by the last year's earnings per share. 15 means paying $15 for each $1 of yearly profit. Lower is cheaper."),
@@ -286,6 +287,7 @@ GLOSSARY = [
 
 # Contextual help for the "?" buttons. Keys are used in the code.
 EXPLAIN = {
+ "alerts": ("Alerts", "Four kinds: a price level (fires once, then switches off), a change in today's call on Research, a new Crypto Trend buy or sell on a finished bar, and a Workspace bot turning Ready (buy) or Exit (sell). Signal Desk checks switched-on alerts about once a minute on any page while it's open, even minimized, and tells you with a desktop notification (where the computer allows it), a sound, a message in the window and an entry in the Alerts inbox. The first check of a new alert only records where things stand, so you're told about changes from then on. Nothing is traded; alerts only tell you.", "Alert"),
  "strategies": ("Stock-picking strategies", "Each strategy is a published, widely studied rule set. Picks are worked out from the prices saved on this computer and, for value, quality, the Magic Formula, the F-score and CAN SLIM, the latest annual financials companies filed with the SEC. Largest 100 and 300 come from today's market data, ranked by market value. Price-based strategies get a 10-year backtest against the same universe held in equal amounts; it uses today's stocks, so it's flattered by survivorship bias. None of this is advice.", "Factor investing"),
  "fundamentals": ("Company financials", "From the company's latest annual report filed with the SEC (10-K), via the SEC's public XBRL data, refreshed weekly. P/E and P/B use today's price; growth compares with the year before. Banks, insurers and foreign companies often report differently, so some figures can be missing. Accounting figures can be restated, and one year can be unusual.", "SEC filings"),
  "fscore": ("Piotroski F-score", "One point each for: positive net income; positive operating cash flow; return on assets up on the year before; cash flow above net income; long-term debt to assets down; current ratio up; no new shares issued; gross margin up; asset turnover up. Tests that can't be checked from the filings are skipped, so the score shows how many were checked.", "Piotroski F-score"),

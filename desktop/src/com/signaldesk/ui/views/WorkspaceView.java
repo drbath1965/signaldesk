@@ -113,6 +113,7 @@ public final class WorkspaceView extends View {
         bars = s;
         chart.timeframe(tf.label);
         chart.set(s, null, 0, app.studio().sig);
+        alertLines(s);
         ctx = new Bots.Ctx(s, tf, app.studio().sig); ctx.cp = app.studio().crypto;
         botStatus.clear();
         for (Bots.Bot b : Bots.ALL) botStatus.put(b.id, b.status(ctx));
@@ -336,7 +337,18 @@ public final class WorkspaceView extends View {
         w.setToolTipText(on ? "On your watchlist. Click to remove." : "Add to watchlist"); w.setForeground(on ? Theme.T.slow : Theme.T.muted); ac.add(w);
         ac.add(Ui.small("Research", () -> app.analyze(sym)));
         ac.add(Ui.small("Trade", () -> app.trade(sym)));
+        Ui.Btn al = Ui.small("Alert", () -> app.alerts("new:" + sym + ":PRICE:" + tf.label)); al.setToolTipText("Get a notice when the price reaches a level or a bot sets up"); ac.add(al);
         actions.set(ac);
+    }
+    /** Price alerts on this symbol drawn as dashed levels across the chart. */
+    private void alertLines(PriceSeries s) {
+        List<PriceChart.Line> ls = new ArrayList<>();
+        for (com.signaldesk.model.Alert a : app.studio().alerts)
+            if (a.on && a.kind == com.signaldesk.model.Alert.Kind.PRICE && a.symbol.equals(s.symbol())) {
+                double[] v = new double[s.size()]; Arrays.fill(v, a.level);
+                ls.add(new PriceChart.Line(v, Theme.T.warn, "Alert", true));
+            }
+        chart.custom(ls, null, null);
     }
     private String cutoff() {
         String last = bars.lastDate();
