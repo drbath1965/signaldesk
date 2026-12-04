@@ -13,7 +13,8 @@ Version 2.0 of the desktop app is about investing and learning only. The househo
 - **Bots** (on Workspace): Trend Rider, Breakout, Opening Range, Swing Dip, Momentum, Snapback (mean reversion), Scalper, Trend Turn and My Strategy (your Research settings). Each shows Ready, In trade, Exit, Watching, Idle or Offline for the chart on screen, explains its rules, and backtests itself on those bars against buy-and-hold. Switch one on and it trades a symbol and timeframe in the practice portfolio automatically, once per finished bar, while the app is open. Bots are long-only and never touch a real account.
 - **Research**: line, candlestick or OHLC charts over the full daily history with SMA, EMA 21, SMA 200, Bollinger Bands, volume, RSI and MACD; the Signal Desk score with its four parts and plain-language reasons; key statistics (returns from 1 month to 5 years, 52-week range, volatility, drawdown, beta against the S&P 500, average volume); and the buy/sell rules backtested over five years against buy-and-hold.
 - **Picks**: rank 30 large US stocks, 15 ETFs, 12 mutual funds, 38 dividend payers (30 companies and 8 dividend ETFs), 10 cryptocurrencies or your watchlist. Sort by score, dividend yield, 1-year or 3-month return, volatility or drawdown.
-- **My screens** (on Picks): build and save your own screens. Choose which lists and extra tickers to look in, which kinds to keep (stock, ETF, mutual fund, crypto), and any rules: minimum score, dividend yield, 1-year and 3-month return, maximum volatility and 1-year drop, price above its 200-day average, today's call. Starts from blank or from a template (Dividend income, Strong uptrends, Calm and steady funds), and shows how many symbols pass as you type.
+- **Find stocks under $X** (on Picks): type a price and get the 60 largest US stocks at or under it, ranked by score, after leaving out penny-stock territory (under $300M market value or 500K shares a day) and non-US companies. Edit the screen to change any of that.
+- **My screens** (on Picks): build and save your own screens. Look in the whole market (every NYSE, Nasdaq and NYSE American stock, filtered instantly by exchange, sector, price, market value, volume and US-only from today's market data, with the largest matches downloaded and ranked), or in chosen lists and extra tickers, which kinds to keep (stock, ETF, mutual fund, crypto), and any rules: minimum score, dividend yield, 1-year and 3-month return, maximum volatility and 1-year drop, price above its 200-day average, today's call. Starts from blank or from a template (Dividend income, Strong uptrends, Calm and steady funds), and shows how many symbols pass as you type.
 - **Crypto**: buy and sell signals for the 10 major coins (plus any crypto on your watchlist) from the Crypto Trend strategy, on 1H, 4H or 1D bars. A Bitcoin market filter banner (risk on or off); a signal board with price, 24h, 7-day and 30-day change, the current signal (Buy, Sell, Hold, Wait), when it fired, how many of the four buy conditions hold, the trailing stop and the backtest against holding; and for the selected coin a chart with buy/sell markers, EMA lines, open-trade shading and the trailing stop, a "signal now" card with the condition checklist, the signal history with each trade's result, a backtest after fees, adjustable settings, and a switch to let the Crypto Trend bot trade the coin in the practice portfolio.
 - **Directory**: every US-listed stock, ETF and mutual fund (Nasdaq, NYSE, NYSE American, NYSE Arca, Cboe BZX, IEX and Nasdaq's mutual fund list), downloaded from the official Nasdaq Trader symbol directory and refreshed weekly. Search by symbol or name; filter by exchange and type (stocks, ETFs, mutual funds, or warrants, rights, units and preferreds); see price and score for anything already downloaded; select up to 500 at a time to download prices, add to the watchlist, or rank as a custom screen on Picks.
 - **Practice**: a paper-trading portfolio that starts with $100,000 of pretend money. Buy and sell in dollars or shares (fractions allowed) at the latest close, and compare your results with the S&P 500 over the same period.
@@ -51,6 +52,11 @@ Long-only and built for coins that trade around the clock and swing hard. **Buy*
 
 ![Crypto](docs/crypto.png)
 
+### Whole-market data
+Whole-market screens use Nasdaq's stock screener feed (the data behind nasdaq.com's screener page): one request per exchange gives price, day change, volume, market value, sector, industry and country for every listed stock. It's saved in `listings/market.json` and refreshed when more than a day old. Only the stocks that pass the market filters have their full price histories downloaded.
+
+![Stocks under $20](docs/picks-under.png)
+
 ### Themes
 Light, Dark and Terminal (near-black with neon green accents, styled after trading terminals). Switch at the bottom of the sidebar.
 
@@ -65,10 +71,10 @@ Dividend yield is worked out from the price history: Yahoo's adjusted close step
 Signal Desk is a desktop app only. The project backlog is tracked on a separate live page in claude.ai.
 
 ### Run
-Double-click `SignalDesk-2.4.0.jar` (the number is the version), or:
+Double-click `SignalDesk-2.5.0.jar` (the number is the version), or:
 
 ```sh
-java -jar SignalDesk-2.4.0.jar
+java -jar SignalDesk-2.5.0.jar
 ```
 
 Requires Java 17 or newer. There are no other dependencies. Opening a version 1 data file keeps a copy as `backups/studio-v1-<date>.json` and turns its investment symbols into your watchlist.
@@ -92,7 +98,7 @@ desktop/src/com/signaldesk/
   ui/               Swing window, theme (light and dark), widgets, charts, background price service
   ui/views/         one class per section
 desktop/res/        bundled fonts (licenses included) and learning content
-desktop/test/       ListingsTest (symbol directory download, parsing and classification), BotTest (timeframes, every bot, structure, the Crypto Trend strategy, a bot trading the practice portfolio), Roundtrip (save, reload, version 1 migration), Shots (renders each section),
+desktop/test/       MarketTest (whole-market data and screens, the under-$X finder), ListingsTest (symbol directory download, parsing and classification), BotTest (timeframes, every bot, structure, the Crypto Trend strategy, a bot trading the practice portfolio), Roundtrip (save, reload, version 1 migration), Shots (renders each section),
                     AutoPrices + mock/yahoo_mock.py (end-to-end downloads against a local stand-in server),
                     HistoryTest (full download, saved file, incremental merge, re-download after a dividend),
                     ChartShots (renders the chart types)

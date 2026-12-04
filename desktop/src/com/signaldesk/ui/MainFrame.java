@@ -44,6 +44,9 @@ public final class MainFrame extends JFrame {
     private final BotRunner botRunner = new BotRunner(this);
     private com.signaldesk.store.Listings listings;
     /** Every US-listed stock, ETF and mutual fund, loaded from the saved copy on first use. */
+    private com.signaldesk.store.MarketSnapshot market;
+    /** Today's price, market value, sector and volume for every US stock, loaded from the saved copy on first use. */
+    public synchronized com.signaldesk.store.MarketSnapshot market() { if (market == null) market = new com.signaldesk.store.MarketSnapshot(com.signaldesk.store.AppPaths.root()); return market; }
     public synchronized com.signaldesk.store.Listings listings() { if (listings == null) listings = new com.signaldesk.store.Listings(com.signaldesk.store.AppPaths.root()); return listings; }
     public BotRunner bots() { return botRunner; }
 

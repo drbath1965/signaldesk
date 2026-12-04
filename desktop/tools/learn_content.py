@@ -243,6 +243,7 @@ GLOSSARY = [
  ("Total return", "Price change plus dividends or other payouts, over a period."),
  ("Trailing stop", "A sell rule that triggers when price falls a set percentage below its highest point since you bought."),
  ("Trend", "The general direction of prices over a period: up, down or sideways."),
+ ("Penny stock", "A very low-priced share, usually under $5, often of a small company. Penny stocks can swing wildly, trade thinly and are easier to manipulate."),
  ("Market filter", "A rule that only allows trades when the broader market is healthy, such as buying coins only while Bitcoin is above its moving average."),
  ("Timeframe", "How much time each bar on a chart covers: 1 minute, 1 hour, 1 day, 1 week and so on."),
  ("Swing high and swing low", "A peak (or trough) with lower highs (or higher lows) on both sides of it. Signal Desk uses three bars either side."),
@@ -299,6 +300,7 @@ EXPLAIN = {
  "crypto-strategy": ("Crypto Trend strategy", "A trend-following strategy for coins. It buys when four conditions hold (fast EMA above slow EMA with price above the slow EMA, RSI between 50 and the ceiling, Bitcoin in an uptrend, price above the fast EMA) and a trigger fires: an EMA crossover, a close above the prior 20-bar high, or a close back above the fast EMA after a dip. It sells on a close below an ATR trailing stop or when the fast EMA crosses below the slow one. Long-only; it never bets on falling prices.", "Trailing stop"),
  "crypto-filter": ("Market filter", "Most coins rise and fall with Bitcoin. While Bitcoin is below its slow EMA, the strategy makes no new buys in other coins, which avoids many losing trades in crypto bear markets at the cost of missing some early rebounds. Open trades still exit on their own stops. You can turn the filter off in the settings.", "Market filter"),
  "crypto-backtest": ("Crypto backtest", "The strategy replayed over the most recent 1,500 bars (holdings are worked out from the full history), filling at each signal bar's close and charging the fee on each buy and sell, compared with holding the coin over the same bars. Time in market is the share of bars the strategy held the coin.", "Backtest"),
+ "under-price": ("Stocks under a price", "A low share price doesn't make a stock cheap: a $10 share of a small company can be far riskier than a $400 share of a large one, and what matters is the business's value and your total amount invested. To avoid the riskiest corner of low-priced stocks (penny stocks, thinly traded shares), the finder keeps US companies worth at least $300 million that trade at least 500,000 shares a day, downloads the 60 largest, and ranks them by score. Edit the screen to change any of that.", "Penny stock"),
  "asset-type": ("Asset type", "Stock, ETF, mutual fund, crypto or index, as reported by the price service. It affects trading hours, how returns are annualized, and which lessons apply.", "Fund"),
 }
 

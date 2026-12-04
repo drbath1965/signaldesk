@@ -175,12 +175,17 @@ public final class DirectoryView extends View {
             JCheckBox cb = new JCheckBox("", selected.contains(sym)); cb.setOpaque(false);
             cb.addActionListener(ev -> { if (cb.isSelected()) selected.add(sym); else selected.remove(sym); drawSelBar(); });
             Analysis a = app.prices().has(sym) ? app.priceService().analysis(sym) : null;
-            JLabel name = Ui.text(e.name(), Theme.body(13f), t.ink); name.setToolTipText(e.name() + (e.detail().isBlank() ? "" : " · " + e.detail()));
+            com.signaldesk.store.MarketSnapshot.Row mr = app.market().get(sym);
+            JLabel name = Ui.text(e.name(), Theme.body(13f), t.ink);
+            name.setToolTipText(e.name() + (e.detail().isBlank() ? "" : " · " + e.detail()) + (mr == null || mr.sector().isBlank() ? "" : " · " + mr.sector() + (mr.industry().isBlank() ? "" : ", " + mr.industry()))
+                + (mr == null || Double.isNaN(mr.marketCap()) || mr.marketCap() <= 0 ? "" : " · market value " + Screens.big(mr.marketCap())));
+            JLabel px = a != null ? Ui.mono(Kit.price(a.stats().last), 13f, t.ink) : mr != null ? Ui.mono(Kit.price(mr.price()), 13f, t.muted) : Ui.mono("—", 13f, t.muted);
+            if (a == null && mr != null) px.setToolTipText("Last price from today's market data; download prices for the full history");
             String typ = e.kind() == Listings.Kind.OTHER ? e.detail() : e.kind().label;
             g.row(() -> app.analyze(sym), cb, Ui.text(sym, Theme.monoBold(13f), t.ink), name,
                 Ui.text(e.exchange().equals("Mutual funds") ? (e.detail().isBlank() ? "Fund" : e.detail()) : e.exchange(), Theme.body(12.5f), t.muted),
                 Ui.text(typ, Theme.body(12.5f), t.muted),
-                Ui.mono(a == null ? "—" : Kit.price(a.stats().last), 13f, a == null ? t.muted : t.ink),
+                px,
                 a == null ? null : Kit.score(a.score(), true), star(sym), Ui.small("Research", () -> app.analyze(sym)));
         }
         c.add(g);

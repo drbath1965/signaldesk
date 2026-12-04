@@ -52,6 +52,7 @@ public final class PicksView extends View {
         Ui.VBox root = new Ui.VBox(16);
         root.add(Kit.head("Screener", "Picks", "Rank a list by the Signal Desk score, dividend yield or other measures, or build your own screen with your own rules. Use it to find things worth researching, not as a buy list.", Help.q(app, "score")));
         root.add(picker, false);
+        root.add(finder(), false);
         Ui.HBox row = new Ui.HBox(12);
         row.add(screensRow); row.glue(); row.add(sortSlot); row.add(bar);
         root.add(row);
@@ -62,7 +63,54 @@ public final class PicksView extends View {
         autoDownload();
         return root;
     }
+    /** "Find stocks under $__": a whole-market screen kept under a fixed id, re-pointed at the price typed. */
+    private JComponent finder() {
+        Theme t = Theme.T;
+        Ui.HBox h = new Ui.HBox(8);
+        h.add(Ui.text("Find stocks under", Theme.medium(13.5f), t.ink));
+        Screen cur = null; for (Screen x : s().screens) if (x.id.equals(Screen.UNDER_ID)) cur = x;
+        JTextField f = Ui.field(cur == null || cur.maxPrice == null ? "20" : Screens.money(cur.maxPrice).replace("$", ""), 5);
+        f.setFont(Theme.mono(14f)); f.setHorizontalAlignment(JTextField.RIGHT); f.setPreferredSize(new Dimension(72, 32));
+        Runnable go = () -> {
+            Double v = Ui.parse(f.getText());
+            if (v == null || v < 1 || v > 10000) { app.toast("Type a price between $1 and $10,000.", null); return; }
+            Screen u = Screen.underPrice(v);
+            Screen old = null; for (Screen x : s().screens) if (x.id.equals(Screen.UNDER_ID)) old = x;
+            if (old != null) { old.maxPrice = v; old.name = u.name; old.market = true; }   // keep any rules added since, change only the price
+            else s().screens.add(0, u);
+            app.changed(); select("screen:" + Screen.UNDER_ID);
+        };
+        f.addActionListener(e -> go.run());
+        h.add(Ui.text("$", Theme.mono(14f), t.muted)); h.add(f); h.add(Ui.primary("Find picks", go));
+        h.add(Help.q(app, "under-price"));
+        h.add(Ui.text("Ranks the 60 largest US stocks at or under that price with at least $300M market value and 500K shares a day.", Theme.body(12.5f), t.muted));
+        return h;
+    }
+    private boolean needsMarket() { Screen sc = screen(); return sc != null && sc.market; }
+    private boolean marketBusy;
+    /** Downloads today's whole-market snapshot when a market screen needs it, then carries on. */
+    private void loadMarket(boolean force, Runnable then) {
+        if (marketBusy) return;
+        if (!force && !app.market().stale()) { then.run(); return; }
+        if (!force && Boolean.getBoolean("signaldesk.offline") && !app.market().isEmpty()) { then.run(); return; }
+        marketBusy = true; drawBar();
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception { app.market().refresh(); return null; }
+            @Override protected void done() {
+                marketBusy = false;
+                try { get(); } catch (Exception ex) {
+                    app.toast(app.market().isEmpty() ? "Couldn't download today's market data, so whole-market screens can't run yet. Try Update prices again later."
+                        : "Couldn't refresh today's market data; using the saved copy.", null);
+                }
+                if (app.section().equals("picks")) { refresh(); then.run(); }
+            }
+        }.execute();
+    }
     private void autoDownload() {
+        if (needsMarket()) { loadMarket(false, this::autoDownloadPrices); return; }
+        autoDownloadPrices();
+    }
+    private void autoDownloadPrices() {
         boolean missing = symbols().stream().anyMatch(s -> app.prices().get(s) == null);
         if (missing && !Boolean.getBoolean("signaldesk.offline")) SwingUtilities.invokeLater(() -> rank(false));
     }
@@ -115,7 +163,8 @@ public final class PicksView extends View {
             JComponent m = Ui.meter(total == 0 ? 0 : (double) done / total, false, null); m.setPreferredSize(new Dimension(140, 12));
             h.add(Ui.text("Downloading " + done + " of " + total + "…", Theme.body(12.5f), t.accent)); h.add(m);
             bar.set(h);
-        } else bar.set(Ui.btn("Update prices", () -> rank(true)));
+        } else if (marketBusy) bar.set(Ui.text("Downloading today's market data…", Theme.body(12.5f), t.accent));
+        else bar.set(Ui.btn("Update prices", () -> { if (needsMarket()) loadMarket(true, () -> rank(true)); else rank(true); }));
     }
 
     @Override public void refresh() {
@@ -150,6 +199,11 @@ public final class PicksView extends View {
             }));
             c = Kit.card(sc.name + ": " + rs.size() + (rs.size() == 1 ? " match" : " matches"), acts);
             JTextArea d = Ui.para(about(), Theme.body(13f), t.muted); d.putClientProperty("maxw", 900); c.add(d);
+            if (sc.market) {
+                int mm = Screens.marketMatches(app, sc).size();
+                c.add(Ui.hint(app.market().isEmpty() ? "Today's market data isn't downloaded yet."
+                    : String.format(Locale.US, "%,d of %,d US stocks pass the market filters; the largest %d are ranked. Market data from %s.", mm, app.market().all().size(), Math.min(sc.rankTop, mm), ResearchView.ago(app.market().fetched()))));
+            }
         } else {
             c = Kit.card(rs.size() + " ranked", Ui.text(about(), Theme.body(12.5f), t.muted));
             if (key.equals("dividends")) c.add(Ui.hint("Yield is the dividends paid over the past 12 months divided by today's price, worked out from the price history. A very high yield can mean the price has fallen because investors expect a cut."));

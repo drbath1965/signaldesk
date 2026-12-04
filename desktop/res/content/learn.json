@@ -1205,6 +1205,10 @@
    "def": "Practicing trades with pretend money at real prices. Signal Desk's Practice portfolio does this."
   },
   {
+   "term": "Penny stock",
+   "def": "A very low-priced share, usually under $5, often of a small company. Penny stocks can swing wildly, trade thinly and are easier to manipulate."
+  },
+  {
    "term": "Return",
    "def": "The gain or loss on an investment as a percentage of what you started with."
   },
@@ -1486,6 +1490,11 @@
    "title": "Crypto backtest",
    "body": "The strategy replayed over the most recent 1,500 bars (holdings are worked out from the full history), filling at each signal bar's close and charging the fee on each buy and sell, compared with holding the coin over the same bars. Time in market is the share of bars the strategy held the coin.",
    "term": "Backtest"
+  },
+  "under-price": {
+   "title": "Stocks under a price",
+   "body": "A low share price doesn't make a stock cheap: a $10 share of a small company can be far riskier than a $400 share of a large one, and what matters is the business's value and your total amount invested. To avoid the riskiest corner of low-priced stocks (penny stocks, thinly traded shares), the finder keeps US companies worth at least $300 million that trade at least 500,000 shares a day, downloads the 60 largest, and ranks them by score. Edit the screen to change any of that.",
+   "term": "Penny stock"
   },
   "asset-type": {
    "title": "Asset type",

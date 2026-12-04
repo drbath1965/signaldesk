@@ -12,7 +12,7 @@ import com.signaldesk.ui.PriceService.Analysis;
 import java.util.*;
 
 /** Matching, sorting and describing custom screens and built-in lists. */
-final class Screens {
+public final class Screens {
     private Screens() {}
 
     static final Opt[] SORTS = {
@@ -25,9 +25,29 @@ final class Screens {
         Universe.List_ u = Universe.find(key); return u == null ? key : u.label();
     }
 
-    /** Symbols a screen looks at: its lists, its extra tickers, without duplicates. */
-    static List<String> symbols(MainFrame app, Screen s) {
+    /** Every stock in today's market snapshot that passes the screen's whole-market filters, largest first. */
+    public static List<com.signaldesk.store.MarketSnapshot.Row> marketMatches(MainFrame app, Screen s) {
+        List<com.signaldesk.store.MarketSnapshot.Row> out = new ArrayList<>();
+        if (!s.market) return out;
+        for (com.signaldesk.store.MarketSnapshot.Row r : app.market().all()) {
+            if (!s.mExchanges.isEmpty() && !s.mExchanges.contains(r.exchange())) continue;
+            if (!s.sectors.isEmpty() && !s.sectors.contains(r.sector())) continue;
+            if (s.usOnly && !r.country().isBlank() && !r.country().equalsIgnoreCase("United States")) continue;
+            if (s.minPrice != null && !(r.price() >= s.minPrice)) continue;
+            if (s.maxPrice != null && !(r.price() <= s.maxPrice)) continue;
+            if (s.minCap != null && !(r.marketCap() >= s.minCap)) continue;
+            if (s.maxCap != null && !(r.marketCap() <= s.maxCap)) continue;
+            if (s.minVolume != null && !(r.volume() >= s.minVolume)) continue;
+            out.add(r);
+        }
+        out.sort(Comparator.comparingDouble((com.signaldesk.store.MarketSnapshot.Row r) -> Double.isNaN(r.marketCap()) ? 0 : -r.marketCap()));
+        return out;
+    }
+
+    /** Symbols a screen looks at: the largest whole-market matches, its lists, its extra tickers, without duplicates. */
+    public static List<String> symbols(MainFrame app, Screen s) {
         LinkedHashSet<String> out = new LinkedHashSet<>();
+        if (s.market) { List<com.signaldesk.store.MarketSnapshot.Row> m = marketMatches(app, s); for (int i = 0; i < Math.min(s.rankTop, m.size()); i++) out.add(m.get(i).symbol()); }
         for (String k : s.lists) {
             if (k.equals("watchlist")) out.addAll(app.studio().watchlist);
             else { Universe.List_ u = Universe.find(k); if (u != null) for (String x : u.symbols()) out.add(PriceStore.clean(x)); }
@@ -72,13 +92,25 @@ final class Screens {
         };
         return c.thenComparing(byScore);
     }
+    static String money(double v) { return v == Math.rint(v) ? "$" + (long) v : String.format(Locale.US, "$%.2f", v); }
+    static String big(double v) { return v >= 1e12 ? String.format(Locale.US, "$%.1fT", v / 1e12) : v >= 1e9 ? String.format(Locale.US, "$%.0fB", v / 1e9) : v >= 1e6 ? String.format(Locale.US, "$%.0fM", v / 1e6) : v >= 1e3 ? String.format(Locale.US, "$%.0fK", v / 1e3) : String.format(Locale.US, "$%.0f", v); }
     private static double nz(double v) { return Double.isNaN(v) ? -9 : v; }
 
     /** One-line summary of a screen's rules. */
-    static String describe(Screen s) {
+    public static String describe(Screen s) {
         List<String> r = new ArrayList<>();
         List<String> where = new ArrayList<>(); for (String k : s.lists) where.add(listLabel(k));
         if (!s.extra.isEmpty()) where.add(String.join(", ", s.extra));
+        if (s.market) {
+            List<String> mk = new ArrayList<>();
+            mk.add(s.mExchanges.isEmpty() ? "all US stocks" : String.join("/", s.mExchanges) + " stocks");
+            if (s.usOnly) mk.add("US companies");
+            if (!s.sectors.isEmpty()) mk.add(String.join(", ", s.sectors));
+            if (s.minPrice != null || s.maxPrice != null) mk.add("price " + (s.minPrice == null ? "up to " + money(s.maxPrice) : s.maxPrice == null ? "from " + money(s.minPrice) : money(s.minPrice) + "–" + money(s.maxPrice)));
+            if (s.minCap != null || s.maxCap != null) mk.add("market value " + (s.minCap == null ? "up to " + big(s.maxCap) : s.maxCap == null ? "over " + big(s.minCap) : big(s.minCap) + "–" + big(s.maxCap)));
+            if (s.minVolume != null) mk.add("volume over " + big(s.minVolume).replace("$", "") + "/day");
+            where.add(0, "the market (" + String.join(", ", mk) + "; largest " + s.rankTop + " ranked)");
+        }
         r.add("Looks in " + (where.isEmpty() ? "nothing yet" : String.join(" + ", where)));
         if (!s.types.isEmpty()) { List<String> t = new ArrayList<>(); for (String x : s.types) t.add(AssetType.valueOf(x).label); r.add(String.join(" or ", t) + " only"); }
         if (s.minScore != null) r.add("score ≥ " + Math.round(s.minScore));

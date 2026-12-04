@@ -13,7 +13,20 @@ def kind(sym):
     if sym in ETFS: return "ETF"
     if len(sym) == 5 and sym.endswith("X"): return "MUTUALFUND"
     return "EQUITY"
+# low-priced stocks for the "under $X" finder: price, market cap, volume, sector, country, exchange
+CHEAP = {"F": (11.8, 47e9, 60e6, "Consumer Discretionary", "United States", "nyse"), "SOFI": (14.2, 15e9, 45e6, "Finance", "United States", "nasdaq"),
+  "PLUG": (2.4, 2.1e9, 30e6, "Industrials", "United States", "nasdaq"), "NIO": (5.1, 10e9, 50e6, "Consumer Discretionary", "China", "nyse"),
+  "SIRI": (19.5, 7e9, 4e6, "Telecommunications", "United States", "nasdaq"), "AAL": (16.9, 11e9, 25e6, "Industrials", "United States", "nasdaq"),
+  "CCL": (18.4, 24e9, 20e6, "Consumer Discretionary", "United States", "nyse"), "LUMN": (7.3, 7.4e9, 15e6, "Telecommunications", "United States", "nyse"),
+  "RIG": (3.9, 3.4e9, 22e6, "Energy", "United States", "nyse"), "NOK": (4.6, 25e9, 18e6, "Technology", "Finland", "nyse"),
+  "VALE": (9.8, 42e9, 30e6, "Basic Materials", "Brazil", "nyse"), "SNAP": (8.9, 15e9, 28e6, "Technology", "United States", "nyse"),
+  "LYFT": (13.6, 5.6e9, 12e6, "Technology", "United States", "nasdaq"), "HBAN": (16.2, 23e9, 17e6, "Finance", "United States", "nasdaq"),
+  "KEY": (17.7, 17e9, 9e6, "Finance", "United States", "nyse"), "RF": (19.0, 17e9, 8e6, "Finance", "United States", "nyse"),
+  "CLF": (10.4, 5e9, 11e6, "Basic Materials", "United States", "nyse"), "WBD": (9.2, 23e9, 25e6, "Consumer Discretionary", "United States", "nasdaq"),
+  "TINY": (1.7, 45e6, 300e3, "Health Care", "United States", "nasdaq"), "THIN": (6.5, 900e6, 120e3, "Industrials", "United States", "amex"),
+  "UEC": (6.8, 2.8e9, 9e6, "Energy", "United States", "amex"), "KGC": (9.6, 12e9, 14e6, "Basic Materials", "Canada", "nyse")}
 def info(sym):
+    if sym in CHEAP: return sym + " Corporation", CHEAP[sym][0]
     if sym in KNOWN: return KNOWN[sym]
     rnd = random.Random("px" + sym); k = kind(sym)
     base = {"INDEX": {"^GSPC": 6050.0, "^IXIC": 19800.0, "^DJI": 44700.0, "^RUT": 2400.0}.get(sym, 5000.0), "CRYPTOCURRENCY": {"BTC-USD": 91000.0, "ETH-USD": 3200.0, "SOL-USD": 180.0, "XRP-USD": 2.2, "ADA-USD": 0.8, "DOGE-USD": 0.31, "AVAX-USD": 35.0, "LINK-USD": 21.0, "LTC-USD": 100.0, "DOT-USD": 7.0}.get(sym, 50.0), "MUTUALFUND": 120.0}.get(k, 40 + rnd.random() * 400)
@@ -153,11 +166,33 @@ ANNUX|Example Annuity Separate Account|Example Life|AN|O|Example
 File Creation Time: 1203202618:00|||||
 """
 LISTS = {"nasdaqlisted.txt": NASDAQ_LISTED, "otherlisted.txt": OTHER_LISTED, "mfundslist.txt": FUNDS}
+def screener(exchange):
+    """Nasdaq's stock screener feed: one row per stock with price, change, volume, market value, sector."""
+    big = {"AAPL": (3.4e12, "Technology"), "MSFT": (3.1e12, "Technology"), "NVDA": (2.8e12, "Technology"), "AMZN": (2.0e12, "Consumer Discretionary"),
+           "GOOGL": (2.1e12, "Technology"), "META": (1.3e12, "Technology"), "COST": (4e11, "Consumer Staples"), "NFLX": (3e11, "Consumer Discretionary"),
+           "ADBE": (2e11, "Technology"), "INTC": (9e10, "Technology"), "CSCO": (2.3e11, "Technology"), "JPM": (6.5e11, "Finance"), "KO": (3e11, "Consumer Staples"),
+           "XOM": (5e11, "Energy"), "PFE": (1.5e11, "Health Care"), "BAC": (3.3e11, "Finance"), "BRK/B": (9.8e11, "Finance"), "T": (1.9e11, "Telecommunications")}
+    ex_of = {"AAPL": "nasdaq", "MSFT": "nasdaq", "NVDA": "nasdaq", "AMZN": "nasdaq", "GOOGL": "nasdaq", "META": "nasdaq", "COST": "nasdaq", "NFLX": "nasdaq",
+             "ADBE": "nasdaq", "INTC": "nasdaq", "CSCO": "nasdaq", "JPM": "nyse", "KO": "nyse", "XOM": "nyse", "PFE": "nyse", "BAC": "nyse", "BRK/B": "nyse", "T": "nyse"}
+    rows = []
+    for sym, (cap, sec) in big.items():
+        if ex_of[sym] != exchange: continue
+        name, px = info(sym.replace("/", "-"))
+        rows.append({"symbol": sym, "name": name + " Common Stock", "lastsale": "$%.2f" % px, "netchange": "0.85", "pctchange": "0.62%", "volume": "25000000",
+                     "marketCap": "{:,.2f}".format(cap), "country": "United States", "ipoyear": "1990", "industry": sec + " Services", "sector": sec, "url": "/market-activity/stocks/" + sym.lower()})
+    for sym, (px, cap, vol, sec, co, ex) in CHEAP.items():
+        if ex != exchange: continue
+        rows.append({"symbol": sym, "name": sym + " Corporation Common Stock", "lastsale": "$%.2f" % px, "netchange": "-0.12", "pctchange": "-1.10%", "volume": str(int(vol)),
+                     "marketCap": "{:,.2f}".format(cap), "country": co, "ipoyear": "", "industry": sec + " Services", "sector": sec, "url": "/market-activity/stocks/" + sym.lower()})
+    rows.append({"symbol": "NOPX", "name": "No Price Inc.", "lastsale": "NA", "netchange": "", "pctchange": "", "volume": "0", "marketCap": "", "country": "", "ipoyear": "", "industry": "", "sector": "", "url": ""})
+    return {"data": {"asOf": None, "headers": {"symbol": "Symbol", "name": "Name"}, "rows": rows}, "message": None, "status": {"rCode": 200}}
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         u = urlparse(self.path); LOG.append(u.path); ua = self.headers.get("User-Agent", "")
         if not ua.startswith("Mozilla"): return self.send(403, {"error": "bad agent"})
+        if u.path == "/api/screener/stocks":
+            return self.send(200, screener(parse_qs(u.query).get("exchange", ["nasdaq"])[0]))
         if u.path.startswith("/dynamic/SymDir/"):
             body = LISTS.get(u.path.split("/")[-1])
             if body is None: return self.send(404, {"error": "no such file"})

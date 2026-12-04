@@ -45,6 +45,15 @@ public class Shots {
           case "lesson" -> f[0].learn("lesson:risk");
           case "glossary" -> f[0].learn("term:beta");
           case "research-ko" -> f[0].analyze("KO");
+          case "under", "under-editor" -> {
+            try {
+              f[0].market().refresh();
+              com.signaldesk.model.Screen u = com.signaldesk.model.Screen.underPrice(20); s.screens.add(0, u);
+              for (String x : com.signaldesk.ui.views.Screens.symbols(f[0], u)) if (prices.get(x) == null) { PriceDownloader.Result r = PriceDownloader.download(x, null); prices.put(r.series(), r.name(), r.fetched(), r.type()); }
+            } catch (Exception ex) { ex.printStackTrace(); }
+            UiPrefs.put("picks.list", "screen:" + com.signaldesk.model.Screen.UNDER_ID); f[0].navigate("picks");
+            if (sec.equals("under-editor")) SwingUtilities.invokeLater(() -> { for (Component c : allButtons(f[0].getContentPane())) if (c instanceof AbstractButton b && b.getText().equals("Edit rules")) { b.doClick(); break; } });
+          }
           case "directory" -> { try { f[0].listings().refresh(null); } catch (Exception ex) { ex.printStackTrace(); } f[0].navigate("directory"); }
           case "directory-q" -> { f[0].navigate("directory"); }
           case "crypto-4h" -> { f[0].studio().crypto.tf = "4H"; f[0].crypto("SOL-USD"); }
@@ -60,13 +69,13 @@ public class Shots {
         }
       });
       Thread.sleep(sec.startsWith("research") ? 1500 : sec.startsWith("w") || sec.startsWith("crypto") ? 6000 : 600);
-      if (sec.equals("editor")) {
+      if (sec.endsWith("editor")) {
         Thread.sleep(800);
         SwingUtilities.invokeAndWait(() -> {
           for (Window w : Window.getWindows()) if (w instanceof JDialog d && d.isVisible()) {
             try { BufferedImage img = new BufferedImage(d.getContentPane().getWidth(), d.getContentPane().getHeight(), BufferedImage.TYPE_INT_RGB);
               Graphics2D g = img.createGraphics(); d.getContentPane().printAll(g); g.dispose();
-              ImageIO.write(img, "png", new File(out + "/editor" + (dark ? "-" + a[1] : "") + ".png")); } catch (Exception e) { e.printStackTrace(); }
+              ImageIO.write(img, "png", new File(out + "/" + sec + (dark ? "-" + a[1] : "") + ".png")); } catch (Exception e) { e.printStackTrace(); }
             d.dispose();
           }
         });
