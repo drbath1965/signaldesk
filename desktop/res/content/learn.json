@@ -932,6 +932,82 @@
    ]
   },
   {
+   "id": "strategies",
+   "level": "Picking stocks",
+   "title": "Proven strategies: value, quality, momentum",
+   "minutes": 7,
+   "summary": "Decades of research have found a few traits that, on average, went with higher returns. Strategies built on them are called factor strategies.",
+   "sections": [
+    {
+     "h": "What a factor is",
+     "p": "Researchers sort thousands of stocks by a trait, such as cheapness or recent return, and compare the top group with the bottom over decades. Traits that kept paying off across countries and time periods are called factors. The best known are value (cheap stocks), momentum (recent winners), quality (profitable, low-debt firms), low volatility (calm stocks) and size (small companies)."
+    },
+    {
+     "h": "Value and quality",
+     "p": "Value buys companies whose price is low compared with their earnings (P/E) or net assets (price-to-book). Quality buys firms that earn a lot on what they own (gross profit to assets, return on equity) with modest debt. They work well together: Greenblatt's Magic Formula ranks on both, and Piotroski's F-score looks for cheap stocks whose finances are improving."
+    },
+    {
+     "h": "Momentum and low volatility",
+     "p": "Momentum buys the past year's strongest stocks, skipping the latest month. Low volatility buys the calmest. Both use prices alone. Momentum has been among the strongest factors historically but can crash when markets suddenly reverse; low volatility tends to lag in roaring bull markets and shine in downturns."
+    },
+    {
+     "h": "Why they can keep working",
+     "p": "Two explanations, probably both partly true. Risk: cheap and small stocks are cheap because they're riskier, and investors are paid for bearing that. Behavior: investors overreact to bad news, underreact to good, chase exciting stocks and sell boring ones. Either way, every factor has had long dry spells; value trailed growth for most of the 2010s."
+    },
+    {
+     "h": "Reading a backtest honestly",
+     "p": "A backtest of a strategy on today's list of stocks suffers from survivorship bias: companies that failed or were taken over are missing, which flatters results. Published studies are better but still describe the past, and strategies that become popular can stop working as well. Costs, taxes and the discipline to stick with a lagging strategy matter as much as the rules."
+    }
+   ],
+   "takeaways": [
+    "Factors are traits that went with higher returns over decades.",
+    "Every factor has had long losing stretches.",
+    "Backtests on today's stocks are flattered by survivorship bias."
+   ],
+   "quiz": [
+    {
+     "q": "Price-to-book of 0.8 means:",
+     "options": [
+      "The company is worth less than its debt",
+      "The shares cost less than the company's net assets on paper",
+      "Earnings fell 20%"
+     ],
+     "answer": 1,
+     "why": "Book value is assets minus liabilities. Paying 0.8× means paying 80 cents per dollar of it."
+    },
+    {
+     "q": "Momentum strategies skip the most recent month because:",
+     "options": [
+      "Data for it isn't available",
+      "Very short-term moves tend to reverse",
+      "Taxes are lower"
+     ],
+     "answer": 1,
+     "why": "One-month returns tend to partly reverse, so including them hurts."
+    },
+    {
+     "q": "A backtest uses today's S&P 500 members over the past 10 years. What's the main flaw?",
+     "options": [
+      "It ignores dividends",
+      "Companies that dropped out are missing, flattering results",
+      "Ten years is too long"
+     ],
+     "answer": 1,
+     "why": "That's survivorship bias."
+    }
+   ],
+   "terms": [
+    "Factor investing",
+    "Value investing",
+    "P/E ratio",
+    "Price-to-book (P/B)",
+    "Return on equity (ROE)",
+    "Magic Formula",
+    "Piotroski F-score",
+    "Survivorship bias"
+   ]
+  },
+  {
    "id": "workspace",
    "level": "Using Signal Desk",
    "title": "Timeframes, structure and bots",
@@ -1057,6 +1133,10 @@
    "def": "A loan to a government or company that pays interest and returns the amount borrowed at a set date."
   },
   {
+   "term": "Book value",
+   "def": "What a company's accounts say it owns minus what it owes: shareholders' equity."
+  },
+  {
    "term": "Break of structure",
    "def": "A close above the last swing high after a run of lower highs (or below the last swing low after higher lows): a possible trend change."
   },
@@ -1093,6 +1173,10 @@
    "def": "When the 50-day moving average crosses below the 200-day. Seen as a sign the trend has turned down."
   },
   {
+   "term": "Debt-to-equity",
+   "def": "Long-term debt divided by shareholders' equity. Higher means the company relies more on borrowed money."
+  },
+  {
    "term": "Diversification",
    "def": "Spreading money across many investments so no single one can do too much damage."
   },
@@ -1101,12 +1185,20 @@
    "def": "Cash a company pays shareholders out of its profits, often every quarter."
   },
   {
+   "term": "Dividend Aristocrats",
+   "def": "S&P 500 companies that have raised their dividend every year for at least 25 years."
+  },
+  {
    "term": "Dividend yield",
    "def": "Dividends paid over the past year divided by today's price. Signal Desk works it out from the price history."
   },
   {
    "term": "Drawdown",
    "def": "The fall from a peak to a later low, as a percentage."
+  },
+  {
+   "term": "Earnings yield",
+   "def": "Earnings divided by price: the P/E flipped over. Greenblatt's version is operating income divided by enterprise value (market value plus debt minus cash)."
   },
   {
    "term": "ETF",
@@ -1125,12 +1217,20 @@
    "def": "A moving average that gives more weight to recent prices, so it reacts faster than a simple average of the same length."
   },
   {
+   "term": "Factor investing",
+   "def": "Picking stocks by traits that research found went with higher returns over long periods, such as value, momentum, quality, low volatility and small size."
+  },
+  {
    "term": "Fund",
    "def": "A pool of money from many investors used to buy a basket of investments."
   },
   {
    "term": "Golden cross",
    "def": "When the 50-day moving average crosses above the 200-day. Seen as a sign the trend has turned up."
+  },
+  {
+   "term": "Gross margin",
+   "def": "Revenue minus the direct cost of what was sold, as a percentage of revenue."
   },
   {
    "term": "Index",
@@ -1151,6 +1251,10 @@
   {
    "term": "MACD",
    "def": "Moving Average Convergence Divergence: the 12-day EMA minus the 26-day EMA. Compared with its own 9-day average (the signal line) to judge momentum."
+  },
+  {
+   "term": "Magic Formula",
+   "def": "Joel Greenblatt's method: rank companies by earnings yield and by return on capital, and buy those with the best combined rank."
   },
   {
    "term": "Market capitalization",
@@ -1201,6 +1305,10 @@
    "def": "A price that has fallen quickly, often taken as RSI below 30."
   },
   {
+   "term": "P/E ratio",
+   "def": "Price-to-earnings: share price divided by the last year's earnings per share. 15 means paying $15 for each $1 of yearly profit. Lower is cheaper."
+  },
+  {
    "term": "Paper trading",
    "def": "Practicing trades with pretend money at real prices. Signal Desk's Practice portfolio does this."
   },
@@ -1209,8 +1317,24 @@
    "def": "A very low-priced share, usually under $5, often of a small company. Penny stocks can swing wildly, trade thinly and are easier to manipulate."
   },
   {
+   "term": "Piotroski F-score",
+   "def": "A 0–9 score from nine yes/no tests of profitability, debt and efficiency, from Joseph Piotroski's 2000 study. 8–9 is strong, 0–2 weak."
+  },
+  {
+   "term": "Price-to-book (P/B)",
+   "def": "Market value divided by book value (assets minus liabilities). Below 1 means the shares cost less than the company's net assets on paper."
+  },
+  {
    "term": "Return",
    "def": "The gain or loss on an investment as a percentage of what you started with."
+  },
+  {
+   "term": "Return on capital",
+   "def": "Operating income divided by the capital a business needs to run: working capital plus property and equipment. High means a little capital earns a lot."
+  },
+  {
+   "term": "Return on equity (ROE)",
+   "def": "Yearly profit as a percentage of shareholders' equity. A measure of how well a company earns on the money owners have in it."
   },
   {
    "term": "Risk tolerance",
@@ -1223,6 +1347,10 @@
   {
    "term": "Screening",
    "def": "Filtering and ranking many investments by rules to find candidates for closer research."
+  },
+  {
+   "term": "SEC filings",
+   "def": "Annual (10-K) and quarterly (10-Q) reports US-listed companies must file with the Securities and Exchange Commission. Signal Desk reads their financial figures from the SEC's public data."
   },
   {
    "term": "Sector",
@@ -1253,6 +1381,10 @@
    "def": "A company dividing each share into several (or combining several into one). It changes the share count and price, not the company's value."
   },
   {
+   "term": "Survivorship bias",
+   "def": "Studying only things that survived. A backtest on today's index members misses companies that failed or were taken over, flattering the results."
+  },
+  {
    "term": "Swing high and swing low",
    "def": "A peak (or trough) with lower highs (or higher lows) on both sides of it. Signal Desk uses three bars either side."
   },
@@ -1277,6 +1409,10 @@
    "def": "The general direction of prices over a period: up, down or sideways."
   },
   {
+   "term": "Value investing",
+   "def": "Buying companies whose share price looks low compared with their earnings, assets or cash flow, expecting the gap to close."
+  },
+  {
    "term": "Volatility",
    "def": "How much prices swing, usually given as the yearly standard deviation of returns."
   },
@@ -1286,6 +1422,21 @@
   }
  ],
  "explain": {
+  "strategies": {
+   "title": "Stock-picking strategies",
+   "body": "Each strategy is a published, widely studied rule set. Picks are worked out from the prices saved on this computer and, for value, quality, the Magic Formula, the F-score and CAN SLIM, the latest annual financials companies filed with the SEC. Largest 100 and 300 come from today's market data, ranked by market value. Price-based strategies get a 10-year backtest against the same universe held in equal amounts; it uses today's stocks, so it's flattered by survivorship bias. None of this is advice.",
+   "term": "Factor investing"
+  },
+  "fundamentals": {
+   "title": "Company financials",
+   "body": "From the company's latest annual report filed with the SEC (10-K), via the SEC's public XBRL data, refreshed weekly. P/E and P/B use today's price; growth compares with the year before. Banks, insurers and foreign companies often report differently, so some figures can be missing. Accounting figures can be restated, and one year can be unusual.",
+   "term": "SEC filings"
+  },
+  "fscore": {
+   "title": "Piotroski F-score",
+   "body": "One point each for: positive net income; positive operating cash flow; return on assets up on the year before; cash flow above net income; long-term debt to assets down; current ratio up; no new shares issued; gross margin up; asset turnover up. Tests that can't be checked from the filings are skipped, so the score shows how many were checked.",
+   "term": "Piotroski F-score"
+  },
   "price": {
    "title": "Price",
    "body": "The latest closing price, adjusted for splits and dividends. During market hours it's the latest trade; mutual funds update once a day after the close.",

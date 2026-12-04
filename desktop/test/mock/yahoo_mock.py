@@ -59,6 +59,7 @@ DIVS = {"KO": .03, "PEP": .028, "JNJ": .031, "PG": .024, "XOM": .034, "CVX": .04
         "TXN": .028, "KMB": .037, "CL": .022, "DUK": .037, "SO": .033, "NEE": .03, "LMT": .028, "UPS": .05, "CAT": .015, "WMT": .01,
         "SCHD": .036, "VYM": .028, "DVY": .035, "HDV": .034, "NOBL": .02, "SPYD": .044, "DGRO": .022, "VIG": .017,
         "AAPL": .0045, "MSFT": .008, "VOO": .012, "SPY": .012, "VTI": .013, "VFIAX": .012, "BND": .037, "AGG": .036}
+GROWERS = {"KO", "PG", "JNJ", "MCD", "PEP", "CL"}
 def factors(sym, rows):
     """Adjusted-close factors: each dividend lowers every earlier adjusted close, as Yahoo's adjclose does."""
     y = DIVS.get(sym, 0); n = len(rows); f = [1.0] * n
@@ -68,7 +69,9 @@ def factors(sym, rows):
     for i in range(n - 1, 0, -1):
         f[i] = cum
         if (n - 1 - i) % step == 10:   # ex-dividend day
-            cum *= 1 - (y / per * rows[i - 1][4]) / rows[i - 1][4]
+            # growers raise a fixed payout 6% every year; the others pay a fixed yield on the current price
+            amt = y / per * rows[-1][4] / 1.06 ** (datetime.date.today().year - datetime.date.fromtimestamp(rows[i][0]).year) if sym in GROWERS else y / per * rows[i - 1][4]
+            cum *= 1 - amt / rows[i - 1][4]
     f[0] = cum
     return f
 def chart(sym, q):
@@ -186,10 +189,63 @@ def screener(exchange):
                      "marketCap": "{:,.2f}".format(cap), "country": co, "ipoyear": "", "industry": sec + " Services", "sector": sec, "url": "/market-activity/stocks/" + sym.lower()})
     rows.append({"symbol": "NOPX", "name": "No Price Inc.", "lastsale": "NA", "netchange": "", "pctchange": "", "volume": "0", "marketCap": "", "country": "", "ipoyear": "", "industry": "", "sector": "", "url": ""})
     return {"data": {"asOf": None, "headers": {"symbol": "Symbol", "name": "Name"}, "rows": rows}, "message": None, "status": {"rCode": 200}}
+# ---- SEC EDGAR stand-in: company_tickers.json and XBRL frames, with made-up but consistent annual figures
+DOW = ["AAPL","AMGN","AMZN","AXP","BA","CAT","CRM","CSCO","CVX","DIS","GS","HD","HON","IBM","JNJ","JPM","KO","MCD","MMM","MRK","MSFT","NKE","NVDA","PG","SHW","TRV","UNH","V","VZ","WMT"]
+SEC_SYMS = sorted(set(DOW) | {"GOOGL", "META", "COST", "NFLX", "ADBE", "INTC", "XOM", "PFE", "BAC", "BRK-B", "T", "F", "SOFI", "AAL", "CCL"})
+FIN = {"AXP", "GS", "JPM", "TRV", "V", "BAC", "BRK-B", "SOFI"}
+def fin(sym):
+    """Two years of figures (latest, prior) for one company. F is built to be a cheap, improving 9-point F-score stock."""
+    r = random.Random("fin" + sym); _, px = info(sym)
+    if sym == "F":
+        sh = 4.0e9; return {"Revenues": (185e9, 176e9), "GrossProfit": (30e9, 26e9), "OperatingIncomeLoss": (11e9, 8e9), "NetIncomeLoss": (8e9, 5e9),
+            "NetCashProvidedByUsedInOperatingActivities": (15e9, 9e9), "EarningsPerShareDiluted": (2.0, 1.25), "WeightedAverageNumberOfDilutedSharesOutstanding": (sh, sh * 1.01),
+            "Assets": (250e9, 255e9), "AssetsCurrent": (110e9, 100e9), "LiabilitiesCurrent": (90e9, 95e9), "Liabilities": (190e9, 205e9),
+            "StockholdersEquity": (60e9, 50e9), "LongTermDebtNoncurrent": (95e9, 105e9), "PropertyPlantAndEquipmentNet": (40e9, 41e9), "CashAndCashEquivalentsAtCarryingValue": (25e9, 22e9)}
+    sh = (r.uniform(1, 15) * 1e9)
+    cap = px * sh; g = r.uniform(-.1, .4)
+    rev0 = cap * r.uniform(.08, .6); rev1 = rev0 / (1 + g)
+    gm0 = r.uniform(.2, .7); gm1 = gm0 * r.uniform(.9, 1.1); om0 = gm0 * r.uniform(.2, .6); om1 = gm1 * r.uniform(.2, .6)
+    ni0 = rev0 * om0 * .78; ni1 = rev1 * om1 * .78
+    as0 = rev0 * r.uniform(.6, 2.5); as1 = as0 / (1 + g * .5)
+    eq0 = as0 * r.uniform(.15, .6); eq1 = eq0 * r.uniform(.85, 1.05)
+    d = {"GrossProfit": (rev0 * gm0, rev1 * gm1), "OperatingIncomeLoss": (rev0 * om0, rev1 * om1), "NetIncomeLoss": (ni0, ni1),
+         "NetCashProvidedByUsedInOperatingActivities": (ni0 * r.uniform(.8, 1.5), ni1 * r.uniform(.8, 1.5)),
+         "EarningsPerShareDiluted": (round(ni0 / sh, 2), round(ni1 / (sh * r.uniform(.97, 1.03)), 2)), "WeightedAverageNumberOfDilutedSharesOutstanding": (sh, sh * r.uniform(.97, 1.03)),
+         "Assets": (as0, as1), "AssetsCurrent": (as0 * .35, as1 * .35), "LiabilitiesCurrent": (as0 * r.uniform(.15, .35), as1 * r.uniform(.15, .35)),
+         "Liabilities": (as0 - eq0, as1 - eq1), "StockholdersEquity": (eq0, eq1), "LongTermDebtNoncurrent": (as0 * r.uniform(.05, .35), as1 * r.uniform(.05, .35)),
+         "PropertyPlantAndEquipmentNet": (as0 * r.uniform(.1, .4), as1 * r.uniform(.1, .4)), "CashAndCashEquivalentsAtCarryingValue": (as0 * .08, as1 * .08)}
+    # KO files revenue only under the newer tag; banks report no gross profit
+    d["RevenueFromContractWithCustomerExcludingAssessedTax" if sym == "KO" else "Revenues"] = (rev0, rev1)
+    if sym in FIN: del d["GrossProfit"]
+    return d
+def cik(sym): return 100000 + SEC_SYMS.index(sym) * 7
+def sec_tickers():
+    out = {}; i = 0
+    for s in SEC_SYMS:
+        out[str(i)] = {"cik_str": cik(s), "ticker": s, "title": s + " Corp"}; i += 1
+        if s == "GOOGL": out[str(i)] = {"cik_str": cik(s), "ticker": "GOOG", "title": s + " Corp"}; i += 1   # second share class, same company
+    return out
+SEC_YEAR = 2025
+def frame(tag, unit, period):
+    inst = period.endswith("Q4I"); y = int(period[2:6]); k = SEC_YEAR - y
+    if k not in (0, 1): return None
+    data = []
+    for s in SEC_SYMS:
+        v = fin(s).get(tag)
+        if v is None: continue
+        data.append({"accn": "0000%06d-%d-000001" % (cik(s), y + 1), "cik": cik(s), "entityName": s.upper() + " CORP", "loc": "US-CA", **({} if inst else {"start": "%d-01-01" % y}), "end": "%d-12-31" % y, "val": v[k]})
+    data.append({"accn": "x", "cik": 999999999, "entityName": "NO TICKER LLC", "loc": "US-DE", "end": "%d-12-31" % y, "val": 1})
+    return {"taxonomy": "us-gaap", "tag": tag, "ccp": period, "uom": unit, "label": tag, "description": "", "pts": len(data), "data": data}
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         u = urlparse(self.path); LOG.append(u.path); ua = self.headers.get("User-Agent", "")
+        if u.path == "/files/company_tickers.json" or u.path.startswith("/api/xbrl/frames/"):
+            if "@" not in ua: return self.send(403, {"error": "SEC fair access: declare a contact in the User-Agent"})
+            if u.path == "/files/company_tickers.json": return self.send(200, sec_tickers())
+            parts = u.path.split("/")   # /api/xbrl/frames/us-gaap/{tag}/{unit}/{period}.json
+            f = frame(parts[5], parts[6], parts[7].replace(".json", ""))
+            return self.send(200, f) if f else self.send(404, {"error": "not found"})
         if not ua.startswith("Mozilla"): return self.send(403, {"error": "bad agent"})
         if u.path == "/api/screener/stocks":
             return self.send(200, screener(parse_qs(u.query).get("exchange", ["nasdaq"])[0]))

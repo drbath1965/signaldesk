@@ -22,7 +22,7 @@ public final class MainFrame extends JFrame {
     public static final String VERSION = java.util.Optional.ofNullable(MainFrame.class.getPackage().getImplementationVersion()).orElse("dev");
     private static final Map<String, String> SECTIONS = new LinkedHashMap<>();
     static {
-        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks"); SECTIONS.put("crypto", "Crypto"); SECTIONS.put("directory", "Directory");
+        SECTIONS.put("markets", "Markets"); SECTIONS.put("workspace", "Workspace"); SECTIONS.put("research", "Research"); SECTIONS.put("picks", "Picks"); SECTIONS.put("strategies", "Strategies"); SECTIONS.put("crypto", "Crypto"); SECTIONS.put("directory", "Directory");
         SECTIONS.put("practice", "Practice"); SECTIONS.put("learn", "Learn"); SECTIONS.put("backlog", "Backlog");
     }
 
@@ -44,6 +44,9 @@ public final class MainFrame extends JFrame {
     private final BotRunner botRunner = new BotRunner(this);
     private com.signaldesk.store.Listings listings;
     /** Every US-listed stock, ETF and mutual fund, loaded from the saved copy on first use. */
+    private com.signaldesk.store.Fundamentals fundamentals;
+    /** Company financials from SEC filings, loaded from the saved copy on first use. */
+    public synchronized com.signaldesk.store.Fundamentals fundamentals() { if (fundamentals == null) fundamentals = new com.signaldesk.store.Fundamentals(com.signaldesk.store.AppPaths.root()); return fundamentals; }
     private com.signaldesk.store.MarketSnapshot market;
     /** Today's price, market value, sector and volume for every US stock, loaded from the saved copy on first use. */
     public synchronized com.signaldesk.store.MarketSnapshot market() { if (market == null) market = new com.signaldesk.store.MarketSnapshot(com.signaldesk.store.AppPaths.root()); return market; }
@@ -95,6 +98,8 @@ public final class MainFrame extends JFrame {
         navigate(section);
         updateSaveLabel();
     }
+    /** Opens Strategies on one strategy; "id:run" also runs it. */
+    public void strategies(String id) { pendingArg = id; navigate("strategies"); }
     public void navigate(String key) {
         if (!SECTIONS.containsKey(key) && !key.equals("data")) key = "markets";
         section = key;
@@ -103,6 +108,7 @@ public final class MainFrame extends JFrame {
             case "research" -> new ResearchView(this, arg);
             case "workspace" -> new WorkspaceView(this, arg);
             case "picks" -> new PicksView(this);
+            case "strategies" -> new StrategiesView(this, arg);
             case "crypto" -> new CryptoView(this, arg);
             case "directory" -> new DirectoryView(this, arg);
             case "practice" -> new PracticeView(this, arg);

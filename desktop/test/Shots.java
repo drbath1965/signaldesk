@@ -30,6 +30,11 @@ public class Shots {
     s.practice.trades.add(new Practice.Trade(d0, "AAPL", true, 80, prices.get("AAPL").close()[prices.get("AAPL").dates().indexOf(d0)]));
     s.practice.trades.add(new Practice.Trade(d1, "BTC-USD", true, 0.15, prices.get("BTC-USD").close()[prices.get("BTC-USD").dates().indexOf(d1)]));
     s.practice.trades.add(new Practice.Trade(d2, "AAPL", false, 30, prices.get("AAPL").close()[prices.get("AAPL").dates().indexOf(d2)]));
+    if (a.length > 2 && (a[2].contains("strat") || a[2].contains("research-f"))) {   // what the Strategies page needs
+      MarketSnapshot ms = new MarketSnapshot(AppPaths.root()); ms.refresh(); new Fundamentals(AppPaths.root()).refresh(null);
+      Set<String> more = new LinkedHashSet<>(Universe.find("dow").symbols()); for (MarketSnapshot.Row r : ms.all()) more.add(r.symbol());
+      for (String c : more) if (prices.get(c) == null) { try { PriceDownloader.Result r = PriceDownloader.download(c, null); prices.put(r.series(), r.name(), r.fetched(), r.type()); } catch (Exception ex) { System.out.println("skip " + c); } }
+    }
     s.lessons.put("stocks", 1.0); s.lessons.put("funds", 2 / 3.0); s.lessons.put("crypto", 1 / 3.0);
     s.screens.add(Screen.templates().get(0));
     System.setProperty("signaldesk.offline", "true");
@@ -65,10 +70,14 @@ public class Shots {
           case "editor" -> { UiPrefs.put("picks.list", "screen:" + s.screens.get(0).id); f[0].navigate("picks");
               SwingUtilities.invokeLater(() -> { for (Component c : allButtons(f[0].getContentPane())) if (c instanceof AbstractButton b && b.getText().equals("Edit rules")) { b.doClick(); break; } }); }
           case "learn" -> f[0].learn("lesson:none");
+          case "strategies" -> f[0].strategies("magic:run");
+          case "strat-mom" -> f[0].strategies("momentum:run");
+          case "strat-dogs" -> f[0].strategies("dogs:run");
+          case "research-f" -> { try { f[0].fundamentals().refresh(null); } catch (Exception ex) { ex.printStackTrace(); } f[0].analyze("F"); }
           default -> f[0].navigate(sec);
         }
       });
-      Thread.sleep(sec.startsWith("research") ? 1500 : sec.startsWith("w") || sec.startsWith("crypto") ? 6000 : 600);
+      Thread.sleep(sec.startsWith("strat") ? 5000 : sec.startsWith("research") ? 1500 : sec.startsWith("w") || sec.startsWith("crypto") ? 6000 : 600);
       if (sec.endsWith("editor")) {
         Thread.sleep(800);
         SwingUtilities.invokeAndWait(() -> {

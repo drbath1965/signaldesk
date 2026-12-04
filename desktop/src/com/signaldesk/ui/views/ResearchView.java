@@ -335,7 +335,62 @@ public final class ResearchView extends View {
         }
         statRow(g, "Average daily volume", "avgvol", Ui.mono(Double.isNaN(st.avgVol) ? "—" : PriceChart.Fmt2.compactCount(st.avgVol), 13f, t.ink));
         k.add(g);
-        return Ui.rail(Ui.top(left), Ui.top(k), 340);
+        if (type != AssetType.STOCK || sample) return Ui.rail(Ui.top(left), Ui.top(k), 340);
+        Ui.VBox side = new Ui.VBox(16); side.add(k); side.add(financials(d.symbol(), st.last));
+        return Ui.rail(Ui.top(left), Ui.top(side), 340);
+    }
+    /** $185.0B, −$2.3M */
+    static String big(double v) {
+        if (Double.isNaN(v)) return "—"; double a = Math.abs(v); String sg = v < 0 ? "−$" : "$";
+        return a >= 1e12 ? sg + Fmt.num(a / 1e12, 2) + "T" : a >= 1e9 ? sg + Fmt.num(a / 1e9, 1) + "B" : a >= 1e6 ? sg + Fmt.num(a / 1e6, 1) + "M" : sg + Fmt.num(a, 0);
+    }
+    private boolean finBusy;
+    /** The latest annual figures filed with the SEC, with the ratios the strategies use. */
+    private JComponent financials(String sym, double price) {
+        Theme t = Theme.T;
+        com.signaldesk.store.Fundamentals F = app.fundamentals();
+        Ui.Card k = Kit.card(null, null);
+        k.add(Help.label(app, Ui.h2("Company financials"), "fundamentals"));
+        if (F.isEmpty() || F.get(sym) == null) {
+            k.add(Ui.hint(F.isEmpty() ? "P/E, price-to-book, return on equity, debt, margins, growth and the Piotroski F-score, from companies' annual SEC filings. The first download takes a minute or two."
+                : "The SEC data downloaded " + ResearchView.ago(F.fetched()) + " has no annual figures for " + sym + ". Foreign companies, funds and recent listings often aren't included."));
+            if (finBusy) k.add(Ui.text("Downloading from the SEC…", Theme.body(12.5f), t.accent));
+            else if (F.isEmpty() || F.stale()) k.add(Ui.small(F.isEmpty() ? "Download financials" : "Check for newer data", () -> {
+                finBusy = true; refresh();
+                new SwingWorker<Void, Void>() {
+                    @Override protected Void doInBackground() throws Exception { F.refresh(null); return null; }
+                    @Override protected void done() {
+                        finBusy = false;
+                        try { get(); } catch (Exception ex) { app.toast("Couldn't download company financials from the SEC. Try again later.", null); }
+                        if (app.section().equals("research")) refresh();
+                    }
+                }.execute();
+            }), false);
+            return k;
+        }
+        com.signaldesk.store.Fundamentals.Co c = F.get(sym);
+        com.signaldesk.store.MarketSnapshot.Row mr = app.market().get(sym);
+        com.signaldesk.store.Fundamentals.Ratios r = com.signaldesk.store.Fundamentals.ratios(c, price, mr == null ? Double.NaN : mr.marketCap());
+        Kit.Grid g = new Kit.Grid(new String[]{"", ""}, new int[]{-130, 150}, "_r");
+        java.util.function.BiConsumer<String, String> row = (a, b) -> g.row(null, Ui.text(a, Theme.medium(13f), t.ink), Ui.mono(b, 13f, b.equals("—") ? t.muted : t.ink));
+        java.util.function.DoubleFunction<String> x = v -> Double.isNaN(v) ? "—" : Fmt.num(v, 1);
+        java.util.function.DoubleFunction<String> pc = v -> Double.isNaN(v) ? "—" : Fmt.pctu(v, 1);
+        row.accept("Revenue", big(c.revenue[0]));
+        row.accept("Net income", big(c.netIncome[0]));
+        row.accept("P/E", c.eps[0] <= 0 ? "Loss" : x.apply(r.pe()));
+        row.accept("Price-to-book", x.apply(r.pb()));
+        row.accept("Return on equity", pc.apply(r.roe()));
+        row.accept("Debt to equity", x.apply(r.debtToEquity()));
+        row.accept("Gross margin", pc.apply(r.grossMargin()));
+        row.accept("Operating margin", pc.apply(r.opMargin()));
+        g.row(null, Ui.text("Revenue growth", Theme.medium(13f), t.ink), Kit.pct(r.revenueGrowth(), 1, 13f));
+        g.row(null, Ui.text("EPS growth", Theme.medium(13f), t.ink), Kit.pct(r.epsGrowth(), 1, 13f));
+        row.accept("Earnings yield", pc.apply(r.earningsYield()));
+        JLabel fs = Ui.mono(r.fKnown() == 0 ? "—" : r.fScore() + " / " + r.fKnown(), 13f, r.fScore() >= 7 ? t.buy : r.fScore() <= 3 && r.fKnown() >= 7 ? t.sell : t.ink);
+        g.row(null, Help.label(app, Ui.text("Piotroski F-score", Theme.medium(13f), t.ink), "fscore"), fs);
+        k.add(g);
+        k.add(Ui.hint("Annual figures for " + c.year + " from SEC filings. Growth compares with " + (c.year - 1) + "."));
+        return k;
     }
     private void statRow(Kit.Grid g, String label, String key, JComponent value) {
         g.row(null, Help.label(app, Ui.text(label, Theme.medium(13f), Theme.T.ink), key), value);
